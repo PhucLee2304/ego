@@ -85,10 +85,11 @@ services:
     networks:
       - ego-network
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "${USERS_DB_USER:-postgres}"]
-      interval: 5s
-      timeout: 5s
+      test: ["CMD", "pg_isready", "-U", "${USERS_DB_USER:-postgres}", "-t", "20"]
+      interval: 10s
+      timeout: 25s
       retries: 5
+      start_period: 60s
 
   storage:
     <<: *go-service
@@ -198,10 +199,11 @@ services:
     networks:
       - ego-network
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "${KNOWLEDGE_DB_USER:-postgres}"]
-      interval: 5s
-      timeout: 5s
+      test: ["CMD", "pg_isready", "-U", "${KNOWLEDGE_DB_USER:-postgres}", "-t", "20"]
+      interval: 10s
+      timeout: 25s
       retries: 5
+      start_period: 60s
 
   learning:
     <<: *go-service
@@ -261,10 +263,11 @@ services:
     networks:
       - ego-network
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "${LEARNING_DB_USER:-postgres}"]
-      interval: 5s
-      timeout: 5s
+      test: ["CMD", "pg_isready", "-U", "${LEARNING_DB_USER:-postgres}", "-t", "20"]
+      interval: 10s
+      timeout: 25s
       retries: 5
+      start_period: 60s
 
   # LiveKit tự host, hiện không dùng (learning dùng LiveKit Cloud)
   # Nằm trong profile riêng nên không được up cùng các service khác
@@ -333,10 +336,11 @@ services:
     networks:
       - ego-network
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "${NOTIFICATIONS_DB_USER:-postgres}"]
-      interval: 5s
-      timeout: 5s
+      test: ["CMD", "pg_isready", "-U", "${NOTIFICATIONS_DB_USER:-postgres}", "-t", "20"]
+      interval: 10s
+      timeout: 25s
       retries: 5
+      start_period: 60s
 
   posts:
     <<: *go-service
@@ -373,10 +377,11 @@ services:
     networks:
       - ego-network
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "${POSTS_DB_USER:-postgres}"]
-      interval: 5s
-      timeout: 5s
+      test: ["CMD", "pg_isready", "-U", "${POSTS_DB_USER:-postgres}", "-t", "20"]
+      interval: 10s
+      timeout: 25s
       retries: 5
+      start_period: 60s
 
   ai:
     <<: *go-service

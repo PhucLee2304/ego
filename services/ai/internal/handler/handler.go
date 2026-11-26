@@ -12,6 +12,7 @@ type Handler interface {
 	Chat(w http.ResponseWriter, r *http.Request)
 	ExplainWord(w http.ResponseWriter, r *http.Request)
 	ExplainGrammar(w http.ResponseWriter, r *http.Request)
+	ExplainText(w http.ResponseWriter, r *http.Request)
 }
 
 type handler struct {
@@ -26,4 +27,5 @@ func (h *handler) RegisterRoutes(mux *http.ServeMux, mw *jwt.AuthMiddleware) {
 	mux.HandleFunc("POST /chat", mw.Handle(h.Chat))
 	mux.HandleFunc("POST /words/explain", mw.Handle(h.ExplainWord))
 	mux.HandleFunc("POST /grammar/explain", mw.Handle(h.ExplainGrammar))
+	mux.HandleFunc("POST /text/explain", mw.Handle(h.ExplainText))
 }

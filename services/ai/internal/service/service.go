@@ -26,6 +26,7 @@ type Service interface {
 	Chat(ctx context.Context, req dto.ChatRequest) (*dto.ChatResponse, *httpx.HTTPError)
 	ExplainWord(ctx context.Context, req dto.WordExplainRequest) (*dto.WordExplainResponse, *httpx.HTTPError)
 	ExplainGrammar(ctx context.Context, req dto.GrammarExplainRequest) (*dto.GrammarExplainResponse, *httpx.HTTPError)
+	ExplainText(ctx context.Context, req dto.TextExplainRequest) (*dto.TextExplainResponse, *httpx.HTTPError)
 }
 
 type service struct {
