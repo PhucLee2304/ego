@@ -16,6 +16,8 @@ type GetAttemptsQuery struct {
 	Status model.AttemptStatus `schema:"status" validate:"required,oneof=ACTIVE SUBMITTED CANCELLED"`
 	// Tùy chọn: bỏ attempt theo mode (vd ASSIGNMENT cho lịch sử tự luyện).
 	ExcludeMode model.AttemptMode `schema:"excludeMode" validate:"omitempty,oneof=PRACTICE TEST ASSIGNMENT"`
+	Mode        model.AttemptMode `schema:"mode" validate:"omitempty,oneof=PRACTICE TEST ASSIGNMENT"`
+	FullOnly    bool              `schema:"fullOnly"`
 	// Tùy chọn: chỉ lấy attempt của đề thuộc các loại này, phân cách bằng dấu phẩy (vd "TOEIC,THPT").
 	ExamType string `schema:"examType"`
 	// Tùy chọn: tìm theo tên đề (không phân biệt hoa thường).
@@ -26,6 +28,7 @@ func (q *GetAttemptsQuery) Normalize() {
 	q.PaginationQuery.Normalize()
 	q.Status = model.AttemptStatus(strings.ToUpper(strings.TrimSpace(string(q.Status))))
 	q.ExcludeMode = model.AttemptMode(strings.ToUpper(strings.TrimSpace(string(q.ExcludeMode))))
+	q.Mode = model.AttemptMode(strings.ToUpper(strings.TrimSpace(string(q.Mode))))
 	q.ExamType = strings.ToUpper(strings.TrimSpace(q.ExamType))
 	q.Search = strings.TrimSpace(q.Search)
 }

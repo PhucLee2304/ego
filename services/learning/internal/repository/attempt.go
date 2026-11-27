@@ -26,6 +26,8 @@ func (r *repository) GetActiveAttemptByUserID(ctx context.Context, userID string
 type AttemptFilter struct {
 	Status      model.AttemptStatus
 	ExcludeMode model.AttemptMode
+	Mode        model.AttemptMode
+	FullOnly    bool
 	ExamTypes   []model.ExamType
 	Search      string
 }
@@ -38,6 +40,12 @@ func (r *repository) GetAttemptsByUserIDAndStatus(ctx context.Context, userID st
 		db = db.Where("attempts.user_id = ? AND attempts.status = ?", userID, filter.Status)
 		if filter.ExcludeMode != "" {
 			db = db.Where("attempts.mode <> ?", filter.ExcludeMode)
+		}
+		if filter.Mode != "" {
+			db = db.Where("attempts.mode = ?", filter.Mode)
+		}
+		if filter.FullOnly {
+			db = db.Where("(attempts.section_code IS NULL OR attempts.section_code = ?) AND (attempts.part_codes IS NULL OR attempts.part_codes = '[]'::jsonb) AND attempts.score IS NOT NULL", model.SectionCodeFull)
 		}
 		if len(filter.ExamTypes) > 0 {
 			db = db.Where("attempts.exam_id IN (?)", r.db.Model(&model.Exam{}).Select("id").Where("type IN ?", filter.ExamTypes))
@@ -52,12 +60,16 @@ func (r *repository) GetAttemptsByUserIDAndStatus(ctx context.Context, userID st
 		return nil, 0, err
 	}
 
+	order := "attempts.id DESC"
+	if filter.FullOnly {
+		order = "attempts.submitted_at DESC NULLS LAST, attempts.id DESC"
+	}
 	if err := r.db.WithContext(ctx).
 		Preload("Exam").
 		Preload("Answers").
 		Preload("History").
 		Scopes(scope).
-		Order("attempts.id DESC").
+		Order(order).
 		Limit(int(limit)).
 		Offset(int(offset)).
 		Find(&attempts).Error; err != nil {
@@ -65,6 +77,19 @@ func (r *repository) GetAttemptsByUserIDAndStatus(ctx context.Context, userID st
 	}
 
 	return attempts, total, nil
+}
+
+func (r *repository) GetBestFullTestScore(ctx context.Context, userID string, examType model.ExamType) (*float64, error) {
+	var result struct {
+		BestScore *float64 `gorm:"column:best_score"`
+	}
+	err := r.db.WithContext(ctx).Model(&model.Attempt{}).
+		Select("MAX(attempts.score) AS best_score").
+		Joins("JOIN exams ON exams.id = attempts.exam_id").
+		Where("attempts.user_id = ? AND attempts.status = ? AND attempts.mode = ? AND exams.type = ?", userID, model.AttemptStatusSubmitted, model.AttemptModeTest, examType).
+		Where("(attempts.section_code IS NULL OR attempts.section_code = ?) AND (attempts.part_codes IS NULL OR attempts.part_codes = '[]'::jsonb)", model.SectionCodeFull).
+		Scan(&result).Error
+	return result.BestScore, err
 }
 
 func (r *repository) GetAttemptQuestionsByIDAndUserID(ctx context.Context, id uint, userID string) (*model.Attempt, error) {

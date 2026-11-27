@@ -27,6 +27,9 @@ type Service interface {
 	ExplainWord(ctx context.Context, req dto.WordExplainRequest) (*dto.WordExplainResponse, *httpx.HTTPError)
 	ExplainGrammar(ctx context.Context, req dto.GrammarExplainRequest) (*dto.GrammarExplainResponse, *httpx.HTTPError)
 	ExplainText(ctx context.Context, req dto.TextExplainRequest) (*dto.TextExplainResponse, *httpx.HTTPError)
+	ExplainTranscript(ctx context.Context, req dto.TranscriptExplainRequest) (*dto.TranscriptExplainResponse, *httpx.HTTPError)
+	AnalyzeErrorDNA(ctx context.Context, req dto.ErrorDNARequest) (*dto.ErrorDNAResponse, *httpx.HTTPError)
+	CreateStudyPlan(ctx context.Context, req dto.StudyPlanRequest) (*dto.StudyPlanResponse, *httpx.HTTPError)
 }
 
 type service struct {
