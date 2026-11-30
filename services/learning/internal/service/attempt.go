@@ -216,7 +216,7 @@ func (s *service) CreateAttempt(ctx context.Context, userID string, examID uint,
 // GetAttempts liệt kê lượt làm bài của người dùng theo trạng thái (đang làm, đã nộp, đã hủy),
 // có lọc theo chế độ, loại đề, tên đề. Không kèm câu hỏi để danh sách nhẹ.
 func (s *service) GetAttempts(ctx context.Context, userID string, query dto.GetAttemptsQuery) ([]*dto.AttemptResponse, int64, *httpx.HTTPError) {
-	attempts, total, err := s.repo.GetAttemptsByUserIDAndStatus(ctx, userID, repository.AttemptFilter{Status: query.Status, ExcludeMode: query.ExcludeMode, ExamTypes: query.ExamTypes(), Search: query.Search}, query.Limit(), query.Offset())
+	attempts, total, err := s.repo.GetAttemptsByUserIDAndStatus(ctx, userID, repository.AttemptFilter{Status: query.Status, ExcludeMode: query.ExcludeMode, Mode: query.Mode, FullOnly: query.FullOnly, ExamTypes: query.ExamTypes(), Search: query.Search}, query.Limit(), query.Offset())
 	if err != nil {
 		return nil, 0, httpx.NewError(http.StatusInternalServerError, "[ERROR] Failed to get attempts", err)
 	}
@@ -228,6 +228,14 @@ func (s *service) GetAttempts(ctx context.Context, userID string, query dto.GetA
 	}
 
 	return responses, total, nil
+}
+
+func (s *service) GetBestFullTestScore(ctx context.Context, userID string, examType model.ExamType) (*float64, *httpx.HTTPError) {
+	best, err := s.repo.GetBestFullTestScore(ctx, userID, examType)
+	if err != nil {
+		return nil, httpx.NewError(http.StatusInternalServerError, "[ERROR] Failed to get best full test score", err)
+	}
+	return best, nil
 }
 
 // GetAttemptQuestions trả toàn bộ câu hỏi trong phạm vi của lượt đang làm, kèm các đáp án đã

@@ -6,6 +6,7 @@ import (
 	"ego/platform/httpx"
 	"ego/platform/jwt"
 	"ego/services/learning/internal/dto"
+	"ego/services/learning/internal/model"
 )
 
 // CreateAttempt godoc
@@ -69,6 +70,8 @@ func (h *handler) CreateAttempt(w http.ResponseWriter, r *http.Request) {
 // @Param        pageSize  query     int     false  "Page size" default(10)
 // @Param        status    query     string  true   "Attempt status" Enums(ACTIVE, SUBMITTED, CANCELLED)
 // @Param        excludeMode  query  string  false  "Exclude attempts of this mode" Enums(PRACTICE, TEST, ASSIGNMENT)
+// @Param        mode         query  string  false  "Include only attempts of this mode" Enums(PRACTICE, TEST, ASSIGNMENT)
+// @Param        fullOnly     query  bool    false  "Include only complete scored attempts; with one examType and mode=TEST also returns bestScore"
 // @Param        examType     query  string  false  "Comma-separated exam types, e.g. TOEIC,THPT"
 // @Param        search       query  string  false  "Search by exam title"
 // @Success      200  {object}  httpx.PaginatedResponse[dto.AttemptResponse]
@@ -96,7 +99,23 @@ func (h *handler) GetAttempts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httpx.JSON(w, http.StatusOK, httpx.ToPaginatedResponse(resp, query.PaginationQuery, total))
+	page := httpx.ToPaginatedResponse(resp, query.PaginationQuery, total)
+	if query.FullOnly && query.Mode == model.AttemptModeTest && query.Status == model.AttemptStatusSubmitted {
+		types := query.ExamTypes()
+		if len(types) == 1 && (types[0] == model.ExamTypeTOEIC || types[0] == model.ExamTypeTHPT) {
+			best, httpErr := h.service.GetBestFullTestScore(r.Context(), userID, types[0])
+			if httpErr != nil {
+				httpx.Error(w, httpErr)
+				return
+			}
+			httpx.JSON(w, http.StatusOK, struct {
+				httpx.PaginatedResponse[*dto.AttemptResponse]
+				BestScore *float64 `json:"bestScore"`
+			}{page, best})
+			return
+		}
+	}
+	httpx.JSON(w, http.StatusOK, page)
 }
 
 // GetAttemptQuestions godoc

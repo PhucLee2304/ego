@@ -51,6 +51,8 @@ services:
         condition: service_started
       posts:
         condition: service_started
+      ai:
+        condition: service_started
     networks:
       - ego-network
 
@@ -83,10 +85,11 @@ services:
     networks:
       - ego-network
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "${USERS_DB_USER:-postgres}"]
-      interval: 5s
-      timeout: 5s
+      test: ["CMD", "pg_isready", "-U", "${USERS_DB_USER:-postgres}", "-t", "20"]
+      interval: 10s
+      timeout: 25s
       retries: 5
+      start_period: 60s
 
   storage:
     <<: *go-service
@@ -133,6 +136,8 @@ services:
     container_name: ego-knowledge
     env_file:
       - ./services/knowledge/.env
+    environment:
+      NOTIFICATIONS_SERVICE_ADDR: notifications:50058
     depends_on:
       knowledge-db:
         condition: service_healthy
@@ -194,10 +199,11 @@ services:
     networks:
       - ego-network
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "${KNOWLEDGE_DB_USER:-postgres}"]
-      interval: 5s
-      timeout: 5s
+      test: ["CMD", "pg_isready", "-U", "${KNOWLEDGE_DB_USER:-postgres}", "-t", "20"]
+      interval: 10s
+      timeout: 25s
       retries: 5
+      start_period: 60s
 
   learning:
     <<: *go-service
@@ -257,10 +263,11 @@ services:
     networks:
       - ego-network
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "${LEARNING_DB_USER:-postgres}"]
-      interval: 5s
-      timeout: 5s
+      test: ["CMD", "pg_isready", "-U", "${LEARNING_DB_USER:-postgres}", "-t", "20"]
+      interval: 10s
+      timeout: 25s
       retries: 5
+      start_period: 60s
 
   # LiveKit tự host, hiện không dùng (learning dùng LiveKit Cloud)
   # Nằm trong profile riêng nên không được up cùng các service khác
@@ -329,10 +336,11 @@ services:
     networks:
       - ego-network
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "${NOTIFICATIONS_DB_USER:-postgres}"]
-      interval: 5s
-      timeout: 5s
+      test: ["CMD", "pg_isready", "-U", "${NOTIFICATIONS_DB_USER:-postgres}", "-t", "20"]
+      interval: 10s
+      timeout: 25s
       retries: 5
+      start_period: 60s
 
   posts:
     <<: *go-service
@@ -369,10 +377,23 @@ services:
     networks:
       - ego-network
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "${POSTS_DB_USER:-postgres}"]
-      interval: 5s
-      timeout: 5s
+      test: ["CMD", "pg_isready", "-U", "${POSTS_DB_USER:-postgres}", "-t", "20"]
+      interval: 10s
+      timeout: 25s
       retries: 5
+      start_period: 60s
+
+  ai:
+    <<: *go-service
+    build:
+      context: .
+      dockerfile: services/ai/Dockerfile
+    container_name: ego-ai
+    env_file:
+      - ./services/ai/.env
+    depends_on:
+      identity:
+        condition: service_healthy
 
 networks:
   ego-network:

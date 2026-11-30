@@ -31,6 +31,7 @@ type Repository interface {
 	// Attempt
 	GetActiveAttemptByUserID(ctx context.Context, userID string) (*model.Attempt, error)
 	GetAttemptsByUserIDAndStatus(ctx context.Context, userID string, filter AttemptFilter, limit, offset int32) ([]*model.Attempt, int64, error)
+	GetBestFullTestScore(ctx context.Context, userID string, examType model.ExamType) (*float64, error)
 	GetAttemptQuestionsByIDAndUserID(ctx context.Context, id uint, userID string) (*model.Attempt, error)
 	GetAttemptForLifecycle(ctx context.Context, id uint, userID string) (*model.Attempt, error)
 	CreateAttempt(ctx context.Context, attempt *model.Attempt) error

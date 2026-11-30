@@ -221,6 +221,25 @@ func (r *repository) GetAllDueCards(ctx context.Context, userID string, limit in
 	return cards, nil
 }
 
+// DueFlashcardsForNotification returns reviewed cards whose next due time has
+// not yet produced a reminder. New cards are excluded to avoid save-time alerts.
+func (r *repository) DueFlashcardsForNotification(ctx context.Context, now time.Time, limit int) ([]*model.Flashcard, error) {
+	var cards []*model.Flashcard
+	err := r.db.WithContext(ctx).Model(&model.Flashcard{}).
+		Preload("Word", func(db *gorm.DB) *gorm.DB { return db.Select("id", "word") }).
+		Where("last_reviewed_at IS NOT NULL AND next_review_at <= ? AND (last_notified_review_at IS NULL OR last_notified_review_at < next_review_at)", now).
+		Order("next_review_at ASC").Limit(limit).Find(&cards).Error
+	return cards, err
+}
+
+// MarkFlashcardNotified updates only the review cycle that was sent. A review
+// racing with delivery must leave the new due time eligible for a later alert.
+func (r *repository) MarkFlashcardNotified(ctx context.Context, id uint, dueAt time.Time) error {
+	return r.db.WithContext(ctx).Model(&model.Flashcard{}).
+		Where("id = ? AND next_review_at = ? AND (last_notified_review_at IS NULL OR last_notified_review_at < next_review_at)", id, dueAt).
+		UpdateColumn("last_notified_review_at", dueAt).Error
+}
+
 // UpdateFlashcardNote ghi ghi chú của thẻ (kiểm tra ownership) và trả thẻ sau khi cập nhật.
 func (r *repository) UpdateFlashcardNote(ctx context.Context, userID string, id uint, note *string) (*model.Flashcard, error) {
 	result := r.db.WithContext(ctx).
@@ -378,7 +397,7 @@ func (r *repository) GetFlashcardStats(ctx context.Context, userID string) (*dto
 		return nil, err
 	}
 
-	streak, err := r.calcStreak(ctx, userID, now)
+	streak, reviewedToday, err := r.calcStreak(ctx, userID, now)
 	if err != nil {
 		return nil, err
 	}
@@ -388,12 +407,13 @@ func (r *repository) GetFlashcardStats(ctx context.Context, userID string) (*dto
 		MasteredCards: counts.Mastered,
 		DueToday:      int(dueToday),
 		Streak:        streak,
+		ReviewedToday: reviewedToday,
 	}, nil
 }
 
-// calcStreak đếm số ngày liên tiếp (giờ Việt Nam) có ít nhất 1 review, tính ngược từ hôm nay
-// hoặc hôm qua.
-func (r *repository) calcStreak(ctx context.Context, userID string, now time.Time) (int, error) {
+// calcStreak đếm số ngày liên tiếp có ít nhất 1 review, tính ngược từ hôm nay (hoặc hôm qua)
+// theo ngày địa phương Việt Nam.
+func (r *repository) calcStreak(ctx context.Context, userID string, now time.Time) (int, bool, error) {
 	var days []string
 	if err := r.db.WithContext(ctx).
 		Model(&model.FlashcardReviewLog{}).
@@ -402,31 +422,50 @@ func (r *repository) calcStreak(ctx context.Context, userID string, now time.Tim
 		Group("d").
 		Order("d DESC").
 		Pluck("d", &days).Error; err != nil {
-		return 0, err
+		return 0, false, err
 	}
-	if len(days) == 0 {
-		return 0, nil
+	dates := make([]time.Time, 0, len(days))
+	for _, day := range days {
+		date, err := time.ParseInLocation(time.DateOnly, day, httpx.StatsLocation)
+		if err != nil {
+			return 0, false, err
+		}
+		dates = append(dates, date)
 	}
+	streak, reviewedToday := streakFromReviewDays(dates, now)
+	return streak, reviewedToday, nil
+}
 
-	today := now.Format("2006-01-02")
-	yesterday := now.AddDate(0, 0, -1).Format("2006-01-02")
-	if days[0] != today && days[0] != yesterday {
-		return 0, nil
+// dates already contain local calendar dates from PostgreSQL. Use their date
+// components directly so the database driver's time zone cannot shift a day.
+func streakFromReviewDays(dates []time.Time, now time.Time) (int, bool) {
+	if len(dates) == 0 {
+		return 0, false
 	}
-
+	localNow := now.In(httpx.StatsLocation)
+	today := time.Date(localNow.Year(), localNow.Month(), localNow.Day(), 0, 0, 0, 0, httpx.StatsLocation)
+	day := func(value time.Time) time.Time {
+		return time.Date(value.Year(), value.Month(), value.Day(), 0, 0, 0, 0, httpx.StatsLocation)
+	}
+	first := day(dates[0])
+	reviewedToday := first.Equal(today)
+	if !reviewedToday && !first.Equal(today.AddDate(0, 0, -1)) {
+		return 0, false
+	}
 	streak := 1
-	prev, err := time.ParseInLocation("2006-01-02", days[0], httpx.StatsLocation)
-	if err != nil {
-		return 0, err
-	}
-	for _, d := range days[1:] {
-		if prev.AddDate(0, 0, -1).Format("2006-01-02") != d {
+	previous := first
+	for _, value := range dates[1:] {
+		current := day(value)
+		if current.Equal(previous) {
+			continue
+		}
+		if !current.Equal(previous.AddDate(0, 0, -1)) {
 			break
 		}
 		streak++
-		prev = prev.AddDate(0, 0, -1)
+		previous = current
 	}
-	return streak, nil
+	return streak, reviewedToday
 }
 
 // ─── Legacy ───────────────────────────────────────────────────────────────────
