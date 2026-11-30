@@ -27,8 +27,7 @@ func (s *service) ExplainText(ctx context.Context, req dto.TextExplainRequest) (
 	if !englishSelection.MatchString(selected) || utf8.RuneCountInString(selected) > 160 ||
 		len(strings.Fields(selected)) > 20 || contextText == "" ||
 		utf8.RuneCountInString(contextText) > 600 || utf8.RuneCountInString(entryWord) > 100 ||
-		(req.Source != "dictionary" && req.Source != "grammar" && req.Source != "selfStudyReview" &&
-			req.Source != "post" && req.Source != "postComment") {
+		(req.Source != "dictionary" && req.Source != "grammar" && req.Source != "selfStudyReview") {
 		return nil, httpx.NewError(http.StatusBadRequest, "Invalid selected text or learning context", nil)
 	}
 

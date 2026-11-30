@@ -39,7 +39,7 @@ func TestExplainTextAcceptsSubmittedSelfStudyReviewSource(t *testing.T) {
 	}
 }
 
-func TestExplainTextAcceptsPostAndCommentSources(t *testing.T) {
+func TestExplainTextRejectsPostAndCommentSources(t *testing.T) {
 	for _, source := range []string{"post", "postComment"} {
 		t.Run(source, func(t *testing.T) {
 			llm := &grammarLLMStub{}
@@ -49,8 +49,8 @@ func TestExplainTextAcceptsPostAndCommentSources(t *testing.T) {
 				Source:       source,
 			}
 			_, httpErr := (&service{llmClient: llm}).ExplainText(context.Background(), req)
-			if httpErr != nil || !strings.Contains(llm.prompt, "Source: "+source) {
-				t.Fatalf("post context was not sent to AI: %v", httpErr)
+			if httpErr == nil || httpErr.StatusCode != http.StatusBadRequest || llm.prompt != "" {
+				t.Fatalf("post source should be rejected without calling AI: %v", httpErr)
 			}
 		})
 	}
