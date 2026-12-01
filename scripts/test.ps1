@@ -9,13 +9,14 @@ try {
     $env:NOTIFICATIONS_TEST_DSN = "host=localhost user=test password=test dbname=notifications_test port=55437 sslmode=disable"
     $env:POSTS_TEST_DSN = "host=localhost user=test password=test dbname=posts_test port=55438 sslmode=disable"
     $env:IDENTITY_TEST_DSN = "host=localhost user=test password=test dbname=identity_test port=55439 sslmode=disable"
+    $env:AI_TEST_DSN = "host=localhost user=test password=test dbname=ai_test port=55441 sslmode=disable"
     $env:LIVEKIT_TEST_URL = "ws://localhost:17880"
     $env:LIVEKIT_TEST_API_KEY = "devkey"
     $env:LIVEKIT_TEST_API_SECRET = "local-development-secret-key-000001"
 
     go test ./...
     if ($LASTEXITCODE -ne 0) { throw "Unit tests failed" }
-    go test -tags=integration ./services/learning/integration/... ./services/notifications/integration/... ./services/posts/integration/... ./services/identity/integration/...
+    go test -tags=integration ./services/learning/integration/... ./services/notifications/integration/... ./services/posts/integration/... ./services/identity/integration/... ./services/ai/integration/...
     if ($LASTEXITCODE -ne 0) { throw "Integration tests failed" }
 } finally {
     docker @compose down -v --remove-orphans

@@ -22,7 +22,7 @@ import (
 // @Failure      500   {object}  httpx.HTTPError
 // @Router       /chat [post]
 func (h *handler) Chat(w http.ResponseWriter, r *http.Request) {
-	_, ok := jwt.GetUserID(r.Context())
+	userID, ok := jwt.GetUserID(r.Context())
 	if !ok {
 		httpx.Error(w, httpx.NewError(http.StatusUnauthorized, "[UNAUTHORIZED] User not authenticated", nil))
 		return
@@ -34,7 +34,7 @@ func (h *handler) Chat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resp, httpErr := h.service.Chat(r.Context(), req)
+	resp, httpErr := h.service.Chat(r.Context(), userID, req)
 	if httpErr != nil {
 		httpx.Error(w, httpErr)
 		return
