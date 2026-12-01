@@ -13,7 +13,6 @@ import (
 )
 
 // Repository gom truy vấn của mọi domain trong knowledge (topic, dictionary, grammar).
-// Method của từng domain được nhóm bằng comment `// Domain` và cài đặt ở <domain>.go.
 type Repository interface {
 	// Topic (topic → section → lesson → transcript)
 	GetTopics(ctx context.Context) ([]*model.Topic, error)

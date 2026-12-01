@@ -47,7 +47,6 @@ const (
 	PartOfSpeechNumeral      PartOfSpeech = "numeral"
 )
 
-// Meaning là một nhóm nghĩa theo từ loại.
 type Meaning struct {
 	gorm.Model
 	PartOfSpeech PartOfSpeech                `gorm:"type:text;not null"`
@@ -58,7 +57,6 @@ type Meaning struct {
 	Definitions  []Definition                `gorm:"foreignKey:MeaningID;constraint:OnDelete:CASCADE"`
 }
 
-// Definition là một định nghĩa kèm ví dụ (nếu có).
 type Definition struct {
 	gorm.Model
 	DefinitionText string                      `gorm:"type:text;not null"`

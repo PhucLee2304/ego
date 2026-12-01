@@ -6,23 +6,18 @@ import (
 	"ego/services/knowledge/internal/model"
 )
 
-// ─── Request bodies ───────────────────────────────────────────────────────────
-
-// CreateDeckBody là body tạo bộ thẻ mới.
 type CreateDeckBody struct {
 	Name        string  `json:"name"        validate:"required,notblank"`
 	Description *string `json:"description"`
 	Color       *string `json:"color"`
 }
 
-// UpdateDeckBody là body cập nhật bộ thẻ, mọi field đều tuỳ chọn.
 type UpdateDeckBody struct {
 	Name        *string `json:"name"`
 	Description *string `json:"description"`
 	Color       *string `json:"color"`
 }
 
-// SaveWordToDecksBody lưu một từ vào một hoặc nhiều bộ thẻ.
 type SaveWordToDecksBody struct {
 	WordID      uint    `json:"wordId"      validate:"required"`
 	DeckIDs     []uint  `json:"deckIds"`
@@ -30,25 +25,19 @@ type SaveWordToDecksBody struct {
 	Note        *string `json:"note"`
 }
 
-// ReviewCardBody là body gửi kết quả ôn tập một thẻ.
 type ReviewCardBody struct {
 	Rating       string `json:"rating"       validate:"required,oneof=again hard good easy"`
 	ReviewTimeMs int    `json:"reviewTimeMs"`
 }
 
-// WordSaveStatusQuery là query ?wordId= của API trạng thái lưu từ.
 type WordSaveStatusQuery struct {
 	WordID uint `schema:"wordId" validate:"required"`
 }
 
-// UpdateFlashcardNoteBody là body cập nhật ghi chú của thẻ.
 type UpdateFlashcardNoteBody struct {
 	Note *string `json:"note"`
 }
 
-// ─── Response bodies ──────────────────────────────────────────────────────────
-
-// DeckResponse là thông tin một bộ thẻ trả về client.
 type DeckResponse struct {
 	ID          uint      `json:"id"`
 	Name        string    `json:"name"`
@@ -59,14 +48,12 @@ type DeckResponse struct {
 	CreatedAt   time.Time `json:"createdAt"`
 }
 
-// WordSaveStatusResponse trả về trạng thái lưu của một từ.
 type WordSaveStatusResponse struct {
 	WordID         uint   `json:"wordId"`
 	IsSaved        bool   `json:"isSaved"`
 	SavedInDeckIDs []uint `json:"savedInDeckIds"`
 }
 
-// ReviewCardResponse trả về trạng thái thẻ sau khi ôn tập.
 type ReviewCardResponse struct {
 	CardID       uint      `json:"cardId"`
 	NextReviewAt time.Time `json:"nextReviewAt"`
@@ -75,7 +62,6 @@ type ReviewCardResponse struct {
 	Status       string    `json:"status"`
 }
 
-// Flashcard là thông tin một thẻ từ vựng trả về client.
 type Flashcard struct {
 	ID             uint       `json:"id"`
 	DeckID         uint       `json:"deckId"`
@@ -91,7 +77,6 @@ type Flashcard struct {
 	CreatedAt      time.Time  `json:"createdAt"`
 }
 
-// FlashcardUserStats là thống kê tổng quan thẻ của người dùng.
 type FlashcardUserStats struct {
 	TotalCards    int  `json:"totalCards"`
 	MasteredCards int  `json:"masteredCards"`
@@ -100,9 +85,6 @@ type FlashcardUserStats struct {
 	ReviewedToday bool `json:"reviewedToday"`
 }
 
-// ─── Mappers ──────────────────────────────────────────────────────────────────
-
-// ToDeck chuyển model.FlashcardDeck sang DeckResponse.
 func ToDeck(deck *model.FlashcardDeck, dueCount int) *DeckResponse {
 	return &DeckResponse{
 		ID:          deck.ID,
@@ -115,7 +97,6 @@ func ToDeck(deck *model.FlashcardDeck, dueCount int) *DeckResponse {
 	}
 }
 
-// ToFlashcard chuyển model.Flashcard sang Flashcard DTO.
 func ToFlashcard(fc *model.Flashcard) *Flashcard {
 	var w *Word
 	if fc.Word.ID != 0 {
@@ -137,7 +118,6 @@ func ToFlashcard(fc *model.Flashcard) *Flashcard {
 	}
 }
 
-// ToReviewResponse chuyển model.Flashcard sang ReviewCardResponse sau khi ôn tập.
 func ToReviewResponse(fc *model.Flashcard) *ReviewCardResponse {
 	return &ReviewCardResponse{
 		CardID:       fc.ID,

@@ -8,7 +8,7 @@ const CreateWordUniqueIndexSQL = `
 	WHERE deleted_at IS NULL;
 `
 
-// Composite unique: một từ chỉ xuất hiện 1 lần trong 1 deck (soft-delete safe).
+// Chỉ mục duy nhất giới hạn mỗi từ xuất hiện một lần trong các thẻ chưa bị xóa mềm.
 const CreateFlashcardDeckWordUniqueIndexSQL = `
 	CREATE UNIQUE INDEX IF NOT EXISTS idx_flashcards_deck_word_unique
 	ON flashcards (deck_id, word_id)

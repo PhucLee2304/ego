@@ -9,7 +9,6 @@ import (
 )
 
 // Service gom nghiệp vụ của mọi domain trong knowledge (topic, dictionary, grammar).
-// Method của từng domain được nhóm bằng comment `// Domain` và cài đặt ở <domain>.go.
 // Method phục vụ HTTP trả *httpx.HTTPError, method nội bộ trả error với sentinel.
 type Service interface {
 	// Topic (topic → section → lesson → transcript)

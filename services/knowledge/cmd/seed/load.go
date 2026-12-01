@@ -27,7 +27,6 @@ func readSeedFile(path string, v any) (bool, error) {
 	return true, nil
 }
 
-// optionalString trả nil cho chuỗi rỗng (sau khi trim), còn lại trả con trỏ tới bản đã trim.
 func optionalString(s string) *string {
 	s = strings.TrimSpace(s)
 	if s == "" {

@@ -12,7 +12,6 @@ import (
 // likeEscaper thoát ký tự đặc biệt của LIKE để chỉ khớp theo tiền tố thật.
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
-// GetWords tìm từ theo tiền tố (cột word lưu chữ thường), sắp theo chữ cái.
 func (r *repository) GetWords(ctx context.Context, query string, limit, offset int32) ([]*model.Word, int64, error) {
 	var words []*model.Word
 	var total int64
@@ -30,7 +29,6 @@ func (r *repository) GetWords(ctx context.Context, query string, limit, offset i
 	return words, total, nil
 }
 
-// GetWordByID lấy từ kèm phát âm, nghĩa và định nghĩa, theo thứ tự seed (id).
 func (r *repository) GetWordByID(ctx context.Context, id uint) (*model.Word, error) {
 	var word model.Word
 	err := r.db.WithContext(ctx).

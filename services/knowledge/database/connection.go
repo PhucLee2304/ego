@@ -19,8 +19,7 @@ func Connect(cfg *config.AppConfig) (*gorm.DB, error) {
 	return db, nil
 }
 
-// Migrate chạy AutoMigrate cho mọi model của knowledge. Model của từng domain
-// (topic, dictionary, grammar) được thêm vào đây khi domain đó được đưa vào.
+// Migrate tạo schema và chỉ mục cho các domain của knowledge.
 func Migrate(db *gorm.DB) error {
 	if db == nil {
 		return errors.New("[DATABASE] Database connection is nil")

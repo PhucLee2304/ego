@@ -18,7 +18,6 @@ type GrammarUnit struct {
 	Progresses []UserUnitProgress `gorm:"foreignKey:UnitID;references:ID;constraint:OnDelete:CASCADE"`
 }
 
-// GrammarExample là một câu ví dụ của unit.
 type GrammarExample struct {
 	gorm.Model
 	Content string `gorm:"type:text;not null"`
@@ -27,7 +26,6 @@ type GrammarExample struct {
 	Unit   GrammarUnit `gorm:"foreignKey:UnitID;references:ID"`
 }
 
-// GrammarPractice là một câu hỏi trắc nghiệm của unit.
 type GrammarPractice struct {
 	gorm.Model
 	Question    string                      `gorm:"type:text;not null"`
