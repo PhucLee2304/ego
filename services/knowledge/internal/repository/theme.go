@@ -6,7 +6,6 @@ import (
 	"ego/services/knowledge/internal/model"
 )
 
-// GetThemes lấy mọi theme theo thứ tự hiển thị.
 func (r *repository) GetThemes(ctx context.Context) ([]*model.Theme, error) {
 	var themes []*model.Theme
 	if err := r.db.WithContext(ctx).Order("order_index ASC").Order("id ASC").Find(&themes).Error; err != nil {

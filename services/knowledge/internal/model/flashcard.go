@@ -6,7 +6,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// FlashcardDeck là một nhóm / bộ thẻ từ vựng do người dùng tạo.
+// FlashcardDeck là bộ thẻ từ vựng do người dùng tạo.
 type FlashcardDeck struct {
 	gorm.Model
 	UserID      string  `gorm:"type:text;not null;index"`
@@ -48,7 +48,6 @@ type Flashcard struct {
 	WordID uint    `gorm:"not null;index"`
 	Note   *string `gorm:"type:text"`
 
-	// SRS fields (SM-2)
 	Status               FlashcardStatus `gorm:"type:text;not null;default:'new'"`
 	IntervalDays         int             `gorm:"not null;default:0"`
 	EaseFactor           float64         `gorm:"not null;default:2.5"`

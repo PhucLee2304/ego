@@ -1,11 +1,11 @@
 package dto
 
-// ChatRequest là body của POST /chat
 type ChatRequest struct {
-	Message string `json:"message" validate:"required,min=1,max=2000"`
+	Message        string `json:"message" validate:"required,min=1,max=2000"`
+	ConversationID *uint  `json:"conversationId,omitempty"`
 }
 
-// ChatResponse là response của POST /chat
 type ChatResponse struct {
-	Answer string `json:"answer"`
+	Answer         string `json:"answer"`
+	ConversationID uint   `json:"conversationId"`
 }

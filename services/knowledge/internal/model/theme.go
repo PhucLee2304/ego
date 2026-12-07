@@ -2,7 +2,6 @@ package model
 
 import "gorm.io/gorm"
 
-// Theme là chủ đề từ vựng (Business, Travel…).
 type Theme struct {
 	gorm.Model
 	Category    string  `gorm:"type:text;not null"`

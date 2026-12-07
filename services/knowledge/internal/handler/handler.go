@@ -7,7 +7,6 @@ import (
 )
 
 // Handler gom HTTP handler của mọi domain trong knowledge (topic, dictionary, grammar).
-// Handler của từng domain được cài đặt ở <domain>.go và đăng ký trong RegisterRoutes.
 type Handler interface {
 	RegisterRoutes(mux *http.ServeMux, mw *jwt.AuthMiddleware, rm *jwt.RoleMiddleware)
 

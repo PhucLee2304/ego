@@ -9,7 +9,6 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// GetUnits lấy mọi unit theo số thứ tự, kèm tiến độ của người dùng.
 func (r *repository) GetUnits(ctx context.Context, userID string) ([]*model.GrammarUnit, error) {
 	var units []*model.GrammarUnit
 	if err := r.db.WithContext(ctx).
@@ -22,7 +21,6 @@ func (r *repository) GetUnits(ctx context.Context, userID string) ([]*model.Gram
 	return units, nil
 }
 
-// GetUnitByID lấy unit kèm ví dụ, câu hỏi luyện tập và tiến độ của người dùng.
 func (r *repository) GetUnitByID(ctx context.Context, userID string, id uint) (*model.GrammarUnit, error) {
 	var unit model.GrammarUnit
 	if err := r.db.WithContext(ctx).

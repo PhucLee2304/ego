@@ -42,7 +42,6 @@ func NewClient(apiKey, model string) *Client {
 	}
 }
 
-// geminiRequest là cấu trúc gửi lên Gemini REST API
 type geminiRequest struct {
 	SystemInstruction *systemInstruction `json:"system_instruction,omitempty"`
 	Contents          []content          `json:"contents"`
@@ -58,6 +57,12 @@ type content struct {
 	Role  string `json:"role,omitempty"`
 }
 
+// Message is a text turn in an AI Tutor conversation.
+type Message struct {
+	Role string
+	Text string
+}
+
 type part struct {
 	Text string `json:"text"`
 }
@@ -67,7 +72,6 @@ type generationConfig struct {
 	MaxOutputTokens int     `json:"maxOutputTokens"`
 }
 
-// geminiResponse là cấu trúc response từ Gemini REST API
 type geminiResponse struct {
 	Candidates []struct {
 		Content struct {
@@ -82,7 +86,7 @@ type geminiResponse struct {
 	} `json:"error"`
 }
 
-// ChatWithSystem gửi message tới Gemini với system prompt tuỳ chỉnh (dùng cho RAG)
+// ChatWithSystem gửi yêu cầu tới Gemini với system prompt tùy chỉnh.
 func (c *Client) ChatWithSystem(ctx context.Context, customSystemPrompt, userMessage string) (string, error) {
 	candidates := []string{
 		"gemini-flash-lite-latest",
@@ -173,7 +177,10 @@ func (c *Client) generateWithSystemAndModel(ctx context.Context, model, sysPromp
 }
 
 func (c *Client) Chat(ctx context.Context, userMessage string) (string, error) {
-	// Ưu tiên các model phản hồi nhanh và khả dụng cao trên Google Gemini API hiện tại
+	return c.ChatWithHistory(ctx, []Message{{Role: "user", Text: userMessage}})
+}
+
+func (c *Client) ChatWithHistory(ctx context.Context, messages []Message) (string, error) {
 	candidates := []string{
 		"gemini-flash-lite-latest",
 		"gemini-3.5-flash-lite",
@@ -182,7 +189,6 @@ func (c *Client) Chat(ctx context.Context, userMessage string) (string, error) {
 	seen := make(map[string]bool)
 	var modelsToTry []string
 	for _, m := range candidates {
-		// Loại bỏ các model đã bị Google ngừng hỗ trợ (404 Not Found)
 		if m != "" && m != "gemini-2.5-flash" && m != "gemini-2.5-flash-lite" && !seen[m] {
 			seen[m] = true
 			modelsToTry = append(modelsToTry, m)
@@ -192,7 +198,7 @@ func (c *Client) Chat(ctx context.Context, userMessage string) (string, error) {
 	var lastErr error
 	for _, model := range modelsToTry {
 		subCtx, cancel := context.WithTimeout(ctx, 12*time.Second)
-		text, err := c.generateWithModel(subCtx, model, userMessage)
+		text, err := c.generateWithModel(subCtx, model, messages)
 		cancel()
 		if err == nil {
 			return text, nil
@@ -207,17 +213,16 @@ func (c *Client) Chat(ctx context.Context, userMessage string) (string, error) {
 	return "", lastErr
 }
 
-func (c *Client) generateWithModel(ctx context.Context, model, userMessage string) (string, error) {
+func (c *Client) generateWithModel(ctx context.Context, model string, messages []Message) (string, error) {
+	contents := make([]content, 0, len(messages))
+	for _, message := range messages {
+		contents = append(contents, content{Role: message.Role, Parts: []part{{Text: message.Text}}})
+	}
 	reqBody := geminiRequest{
 		SystemInstruction: &systemInstruction{
 			Parts: []part{{Text: systemPrompt}},
 		},
-		Contents: []content{
-			{
-				Role:  "user",
-				Parts: []part{{Text: userMessage}},
-			},
-		},
+		Contents: contents,
 		GenerationConfig: generationConfig{
 			Temperature:     0.7,
 			MaxOutputTokens: 1024,

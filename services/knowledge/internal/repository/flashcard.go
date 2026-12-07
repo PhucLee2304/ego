@@ -12,14 +12,10 @@ import (
 	"gorm.io/gorm"
 )
 
-// ─── Deck ─────────────────────────────────────────────────────────────────────
-
-// CreateDeck tạo mới một FlashcardDeck trong DB.
 func (r *repository) CreateDeck(ctx context.Context, deck *model.FlashcardDeck) error {
 	return r.db.WithContext(ctx).Create(deck).Error
 }
 
-// GetDecksByUser trả danh sách tất cả deck của một người dùng.
 func (r *repository) GetDecksByUser(ctx context.Context, userID string) ([]*model.FlashcardDeck, error) {
 	var decks []*model.FlashcardDeck
 	if err := r.db.WithContext(ctx).
@@ -31,7 +27,6 @@ func (r *repository) GetDecksByUser(ctx context.Context, userID string) ([]*mode
 	return decks, nil
 }
 
-// GetDeckByID lấy một deck theo ID, kiểm tra ownership.
 func (r *repository) GetDeckByID(ctx context.Context, userID string, id uint) (*model.FlashcardDeck, error) {
 	var deck model.FlashcardDeck
 	if err := r.db.WithContext(ctx).
@@ -42,7 +37,6 @@ func (r *repository) GetDeckByID(ctx context.Context, userID string, id uint) (*
 	return &deck, nil
 }
 
-// UpdateDeck cập nhật tên/mô tả/màu của deck, kiểm tra ownership.
 // Chỉ cập nhật field không nil. Nếu không tìm thấy trả gorm.ErrRecordNotFound.
 func (r *repository) UpdateDeck(ctx context.Context, userID string, id uint, name string, description, color *string) error {
 	updates := map[string]any{"name": name}
@@ -67,10 +61,8 @@ func (r *repository) UpdateDeck(ctx context.Context, userID string, id uint, nam
 }
 
 // DeleteDeck xóa mềm deck và toàn bộ thẻ bên trong theo transaction.
-// Kiểm tra ownership trước khi xóa.
 func (r *repository) DeleteDeck(ctx context.Context, userID string, id uint) error {
 	return platformdb.WithTx(ctx, r.db, func(tx *gorm.DB) error {
-		// Kiểm tra ownership
 		var count int64
 		if err := tx.Model(&model.FlashcardDeck{}).
 			Where("id = ? AND user_id = ?", id, userID).
@@ -80,12 +72,11 @@ func (r *repository) DeleteDeck(ctx context.Context, userID string, id uint) err
 		if count == 0 {
 			return gorm.ErrRecordNotFound
 		}
-		// Xóa thẻ bên trong (cascade sẽ xử lý ở DB level, nhưng soft-delete cần làm thủ công)
+		// Soft delete không kích hoạt cascade của database; xóa mềm từng thẻ trước.
 		if err := tx.Where("deck_id = ? AND user_id = ?", id, userID).
 			Delete(&model.Flashcard{}).Error; err != nil {
 			return err
 		}
-		// Xóa deck
 		result := tx.Where("id = ? AND user_id = ?", id, userID).Delete(&model.FlashcardDeck{})
 		if result.Error != nil {
 			return result.Error
@@ -97,7 +88,6 @@ func (r *repository) DeleteDeck(ctx context.Context, userID string, id uint) err
 	})
 }
 
-// CountDueCardsByDecks trả số thẻ đến hạn (NextReviewAt <= now) theo từng deck.
 // Kết quả là map[deckID]count; deck không có thẻ đến hạn không xuất hiện trong map.
 func (r *repository) CountDueCardsByDecks(ctx context.Context, userID string, deckIDs []uint, now time.Time) (map[uint]int, error) {
 	if len(deckIDs) == 0 {
@@ -125,7 +115,6 @@ func (r *repository) CountDueCardsByDecks(ctx context.Context, userID string, de
 	return result, nil
 }
 
-// preloadFlashcardWord nạp đầy đủ thông tin Word bao gồm Phonetics, Meanings và Definitions cho thẻ.
 func preloadFlashcardWord(db *gorm.DB) *gorm.DB {
 	return db.
 		Preload("Word").
@@ -140,9 +129,6 @@ func preloadFlashcardWord(db *gorm.DB) *gorm.DB {
 		})
 }
 
-// ─── Flashcard ────────────────────────────────────────────────────────────────
-
-// GetCardsByDeck trả danh sách thẻ trong một deck, có phân trang, kèm Preload Word đầy đủ.
 func (r *repository) GetCardsByDeck(ctx context.Context, userID string, deckID uint, limit, offset int32) ([]*model.Flashcard, int64, error) {
 	var cards []*model.Flashcard
 	var total int64
@@ -163,7 +149,6 @@ func (r *repository) GetCardsByDeck(ctx context.Context, userID string, deckID u
 	return cards, total, nil
 }
 
-// CreateFlashcard tạo thẻ mới và preload Word sau khi tạo.
 func (r *repository) CreateFlashcard(ctx context.Context, fc *model.Flashcard) error {
 	if err := r.db.WithContext(ctx).Create(fc).Error; err != nil {
 		return err
@@ -171,7 +156,6 @@ func (r *repository) CreateFlashcard(ctx context.Context, fc *model.Flashcard) e
 	return preloadFlashcardWord(r.db.WithContext(ctx)).First(fc, fc.ID).Error
 }
 
-// GetFlashcardByID lấy thẻ theo ID, kiểm tra ownership, preload Word.
 func (r *repository) GetFlashcardByID(ctx context.Context, userID string, id uint) (*model.Flashcard, error) {
 	var fc model.Flashcard
 	if err := preloadFlashcardWord(r.db.WithContext(ctx)).
@@ -182,7 +166,6 @@ func (r *repository) GetFlashcardByID(ctx context.Context, userID string, id uin
 	return &fc, nil
 }
 
-// GetWordSaveStatus trả danh sách DeckID chứa từ wordID của người dùng.
 func (r *repository) GetWordSaveStatus(ctx context.Context, userID string, wordID uint) ([]uint, error) {
 	var deckIDs []uint
 	if err := r.db.WithContext(ctx).
@@ -195,7 +178,6 @@ func (r *repository) GetWordSaveStatus(ctx context.Context, userID string, wordI
 	return deckIDs, nil
 }
 
-// GetStudyCards lấy tối đa limit thẻ đến hạn trong một deck, Preload Word đầy đủ.
 func (r *repository) GetStudyCards(ctx context.Context, userID string, deckID uint, limit int, now time.Time) ([]*model.Flashcard, error) {
 	var cards []*model.Flashcard
 	if err := preloadFlashcardWord(r.db.WithContext(ctx)).
@@ -208,7 +190,6 @@ func (r *repository) GetStudyCards(ctx context.Context, userID string, deckID ui
 	return cards, nil
 }
 
-// GetAllDueCards lấy tối đa limit thẻ đến hạn trên toàn bộ deck của người dùng.
 func (r *repository) GetAllDueCards(ctx context.Context, userID string, limit int, now time.Time) ([]*model.Flashcard, error) {
 	var cards []*model.Flashcard
 	if err := preloadFlashcardWord(r.db.WithContext(ctx)).
@@ -240,7 +221,6 @@ func (r *repository) MarkFlashcardNotified(ctx context.Context, id uint, dueAt t
 		UpdateColumn("last_notified_review_at", dueAt).Error
 }
 
-// UpdateFlashcardNote ghi ghi chú của thẻ (kiểm tra ownership) và trả thẻ sau khi cập nhật.
 func (r *repository) UpdateFlashcardNote(ctx context.Context, userID string, id uint, note *string) (*model.Flashcard, error) {
 	result := r.db.WithContext(ctx).
 		Model(&model.Flashcard{}).
@@ -337,7 +317,6 @@ func (r *repository) SaveWordToDecks(ctx context.Context, userID string, wordID 
 	})
 }
 
-// ReviewFlashcard ghi trạng thái SM-2 mới của thẻ và log ôn tập trong một transaction.
 func (r *repository) ReviewFlashcard(ctx context.Context, fc *model.Flashcard, log *model.FlashcardReviewLog) error {
 	return platformdb.WithTx(ctx, r.db.WithContext(ctx), func(tx *gorm.DB) error {
 		if err := tx.Model(fc).
@@ -349,7 +328,6 @@ func (r *repository) ReviewFlashcard(ctx context.Context, fc *model.Flashcard, l
 	})
 }
 
-// DeleteFlashcard xóa mềm một thẻ, kiểm tra ownership.
 func (r *repository) DeleteFlashcard(ctx context.Context, userID string, id uint) error {
 	return platformdb.WithTx(ctx, r.db.WithContext(ctx), func(tx *gorm.DB) error {
 		var fc model.Flashcard
@@ -366,9 +344,6 @@ func (r *repository) DeleteFlashcard(ctx context.Context, userID string, id uint
 	})
 }
 
-// ─── Stats ────────────────────────────────────────────────────────────────────
-
-// GetFlashcardStats trả thống kê tổng quan thẻ của người dùng.
 // Streak được tính là số ngày liên tiếp (kết thúc từ hôm nay hoặc hôm qua) có ít nhất 1 review.
 func (r *repository) GetFlashcardStats(ctx context.Context, userID string) (*dto.FlashcardUserStats, error) {
 	type cardCounts struct {
@@ -468,8 +443,7 @@ func streakFromReviewDays(dates []time.Time, now time.Time) (int, bool) {
 	return streak, reviewedToday
 }
 
-// ─── Legacy ───────────────────────────────────────────────────────────────────
-// GetFlashcards giữ lại để không break interface cũ cho đến khi service layer được cập nhật.
+// GetFlashcards duy trì truy vấn của giao diện repository cũ.
 
 func (r *repository) GetFlashcards(ctx context.Context, userID string, limit, offset int32) ([]*model.Flashcard, int64, error) {
 	var cards []*model.Flashcard

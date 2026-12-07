@@ -14,8 +14,10 @@ import (
 	"ego/platform/logger"
 	platformRpc "ego/platform/rpc"
 	aiConfig "ego/services/ai/config"
+	"ego/services/ai/database"
 	"ego/services/ai/internal/handler"
 	"ego/services/ai/internal/llm"
+	"ego/services/ai/internal/repository"
 	"ego/services/ai/internal/service"
 
 	"google.golang.org/grpc"
@@ -32,6 +34,13 @@ func main() {
 	}()
 
 	appConfig := aiConfig.LoadAppConfig()
+	db, err := database.Connect(appConfig)
+	if err != nil {
+		logger.Log.Fatal().Err(err).Msg("[CRITICAL] Failed to connect to AI database")
+	}
+	if err := database.Migrate(db); err != nil {
+		logger.Log.Fatal().Err(err).Msg("[CRITICAL] Failed to migrate AI database")
+	}
 
 	identityConn, err := grpc.NewClient(appConfig.IdentityServiceAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
@@ -44,7 +53,7 @@ func main() {
 	identityServiceClient := identityClient.NewIdentityServiceClient(identityConn)
 
 	llmClient := llm.NewClient(appConfig.GeminiAPIKey, appConfig.GeminiModel)
-	svc := service.New(llmClient)
+	svc := service.New(llmClient, repository.New(db))
 
 	authMiddleware := jwt.NewAuthMiddleware(identityServiceClient)
 	httpHandler := handler.New(svc)

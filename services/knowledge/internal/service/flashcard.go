@@ -123,8 +123,6 @@ func (s *service) GetFlashcardUserStats(ctx context.Context, userID string) (*dt
 	return stats, nil
 }
 
-// ─── SM-2 algorithm ───────────────────────────────────────────────────────────
-
 // applySM2 cập nhật trường SRS của card theo thuật toán SM-2 dựa trên rating.
 func applySM2(card *model.Flashcard, rating model.ReviewRating) {
 	switch rating {

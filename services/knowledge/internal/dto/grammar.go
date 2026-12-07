@@ -58,7 +58,6 @@ type Progress struct {
 	UpdatedAt      time.Time `json:"updatedAt"`
 }
 
-// ToUnitSummary cần unit đã preload Progresses của người dùng hiện tại.
 func ToUnitSummary(unit *model.GrammarUnit) *UnitSummary {
 	return &UnitSummary{
 		ID:             unit.ID,
