@@ -5,6 +5,7 @@ import (
 
 	"ego/platform/httpx"
 	"ego/platform/jwt"
+	_ "ego/services/ai/internal/dto"
 )
 
 // ListConversations godoc
@@ -15,6 +16,9 @@ import (
 // @Param page query int false "Page"
 // @Param pageSize query int false "Page size"
 // @Success 200 {object} dto.ConversationsResponse
+// @Failure 400 {object} httpx.HTTPError
+// @Failure 401 {object} httpx.HTTPError
+// @Failure 500 {object} httpx.HTTPError
 // @Router /chat/conversations [get]
 func (h *handler) ListConversations(w http.ResponseWriter, r *http.Request) {
 	userID, _ := jwt.GetUserID(r.Context())
@@ -40,6 +44,10 @@ func (h *handler) ListConversations(w http.ResponseWriter, r *http.Request) {
 // @Param page query int false "Page"
 // @Param pageSize query int false "Page size"
 // @Success 200 {object} dto.ConversationResponse
+// @Failure 400 {object} httpx.HTTPError
+// @Failure 401 {object} httpx.HTTPError
+// @Failure 404 {object} httpx.HTTPError
+// @Failure 500 {object} httpx.HTTPError
 // @Router /chat/conversations/{id} [get]
 func (h *handler) GetConversation(w http.ResponseWriter, r *http.Request) {
 	userID, _ := jwt.GetUserID(r.Context())
@@ -65,6 +73,10 @@ func (h *handler) GetConversation(w http.ResponseWriter, r *http.Request) {
 // @Security BearerAuth
 // @Param id path int true "Conversation ID"
 // @Success 204
+// @Failure 400 {object} httpx.HTTPError
+// @Failure 401 {object} httpx.HTTPError
+// @Failure 404 {object} httpx.HTTPError
+// @Failure 500 {object} httpx.HTTPError
 // @Router /chat/conversations/{id} [delete]
 func (h *handler) DeleteConversation(w http.ResponseWriter, r *http.Request) {
 	userID, _ := jwt.GetUserID(r.Context())
