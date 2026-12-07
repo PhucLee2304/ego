@@ -1,0 +1,1051 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "AI Tutor chat and learning explanation APIs.",
+        "title": "AI Service API",
+        "contact": {},
+        "version": "1.0"
+    },
+    "host": "localhost",
+    "basePath": "/ai/api/v1",
+    "paths": {
+        "/chat": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Gửi câu hỏi, nhận câu trả lời từ AI Tutor (Gemini)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "AI Tutor chat",
+                "parameters": [
+                    {
+                        "description": "Chat request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.ChatRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.ChatResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    }
+                }
+            }
+        },
+        "/chat/conversations": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "List the current user's AI Tutor conversations",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.ConversationsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    }
+                }
+            }
+        },
+        "/chat/conversations/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Messages are returned oldest first within a page; page 1 contains the latest messages.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Get an AI Tutor conversation and a page of messages",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Conversation ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.ConversationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Delete an AI Tutor conversation and its messages",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Conversation ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    }
+                }
+            }
+        },
+        "/error-dna": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Analyze a submitted exam's mistakes and suggest real grammar units",
+                "parameters": [
+                    {
+                        "description": "Submitted exam analysis context",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.ErrorDNARequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.ErrorDNAResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    }
+                }
+            }
+        },
+        "/grammar/explain": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Uses the selected answer, question, options, correct answer and existing explanation as context.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Explain a grammar practice answer in Vietnamese",
+                "parameters": [
+                    {
+                        "description": "Grammar practice context",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.GrammarExplainRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.GrammarExplainResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    }
+                }
+            }
+        },
+        "/study-plan": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Create a personal study plan from summarized mock exam history",
+                "parameters": [
+                    {
+                        "description": "Aggregated mock exam results",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.StudyPlanRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.StudyPlanResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    }
+                }
+            }
+        },
+        "/text/explain": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Explain a selected English word or phrase in its learning context",
+                "parameters": [
+                    {
+                        "description": "Selected text and surrounding sentence",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.TextExplainRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.TextExplainResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    }
+                }
+            }
+        },
+        "/transcripts/explain": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "Explain one audio or video transcript segment",
+                "parameters": [
+                    {
+                        "description": "Displayed transcript segment",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.TranscriptExplainRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.TranscriptExplainResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    }
+                }
+            }
+        },
+        "/words/explain": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Giải thích cách dùng từ dựa trên dữ liệu từ điển do client cung cấp",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI"
+                ],
+                "summary": "AI giải thích từ vựng",
+                "parameters": [
+                    {
+                        "description": "Word explain request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.WordExplainRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ego_services_ai_internal_dto.WordExplainResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.HTTPError"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "ego_services_ai_internal_dto.ChatMessage": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "role": {
+                    "type": "string"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.ChatRequest": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "conversationId": {
+                    "type": "integer"
+                },
+                "message": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "minLength": 1
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.ChatResponse": {
+            "type": "object",
+            "properties": {
+                "answer": {
+                    "type": "string"
+                },
+                "conversationId": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.ConversationResponse": {
+            "type": "object",
+            "properties": {
+                "conversation": {
+                    "$ref": "#/definitions/ego_services_ai_internal_dto.ConversationSummary"
+                },
+                "messages": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.ChatMessage"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "pageCounts": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.ConversationSummary": {
+            "type": "object",
+            "properties": {
+                "createdAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.ConversationsResponse": {
+            "type": "object",
+            "properties": {
+                "conversations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.ConversationSummary"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "pageCounts": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.ErrorDNAGrammarRecommendation": {
+            "type": "object",
+            "properties": {
+                "questionIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "unitId": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.ErrorDNAGrammarUnit": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.ErrorDNAMistake": {
+            "type": "object",
+            "properties": {
+                "correct": {
+                    "type": "string"
+                },
+                "explanation": {
+                    "type": "string"
+                },
+                "part": {
+                    "type": "string"
+                },
+                "question": {
+                    "type": "string"
+                },
+                "questionId": {
+                    "type": "integer"
+                },
+                "selected": {
+                    "type": "string"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.ErrorDNAPart": {
+            "type": "object",
+            "properties": {
+                "correct": {
+                    "type": "integer"
+                },
+                "part": {
+                    "type": "string"
+                },
+                "total": {
+                    "type": "integer"
+                },
+                "unanswered": {
+                    "type": "integer"
+                },
+                "wrong": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.ErrorDNARequest": {
+            "type": "object",
+            "properties": {
+                "examType": {
+                    "type": "string"
+                },
+                "grammarUnits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.ErrorDNAGrammarUnit"
+                    }
+                },
+                "mistakes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.ErrorDNAMistake"
+                    }
+                },
+                "parts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.ErrorDNAPart"
+                    }
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.ErrorDNAResponse": {
+            "type": "object",
+            "properties": {
+                "grammar": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.ErrorDNAGrammarRecommendation"
+                    }
+                },
+                "nextSteps": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "summary": {
+                    "type": "string"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.GrammarExplainRequest": {
+            "type": "object",
+            "properties": {
+                "correct": {
+                    "type": "string"
+                },
+                "explanation": {
+                    "type": "string"
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "question": {
+                    "type": "string"
+                },
+                "selectedOptionIndex": {
+                    "type": "integer"
+                },
+                "unitTitle": {
+                    "type": "string"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.GrammarExplainResponse": {
+            "type": "object",
+            "properties": {
+                "answer": {
+                    "type": "string"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.StudyPlanAttempt": {
+            "type": "object",
+            "properties": {
+                "attemptId": {
+                    "type": "integer"
+                },
+                "examId": {
+                    "type": "integer"
+                },
+                "parts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.ErrorDNAPart"
+                    }
+                },
+                "score": {
+                    "type": "number"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.StudyPlanRecurringError": {
+            "type": "object",
+            "properties": {
+                "attempts": {
+                    "type": "integer"
+                },
+                "part": {
+                    "type": "string"
+                },
+                "unanswered": {
+                    "type": "integer"
+                },
+                "wrong": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.StudyPlanRequest": {
+            "type": "object",
+            "properties": {
+                "attempts": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.StudyPlanAttempt"
+                    }
+                },
+                "examType": {
+                    "type": "string"
+                },
+                "grammarUnits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.ErrorDNAGrammarUnit"
+                    }
+                },
+                "recurringErrors": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.StudyPlanRecurringError"
+                    }
+                },
+                "repeatedExam": {
+                    "type": "boolean"
+                },
+                "samples": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.ErrorDNAMistake"
+                    }
+                },
+                "trend": {
+                    "type": "string"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.StudyPlanResponse": {
+            "type": "object",
+            "properties": {
+                "overview": {
+                    "type": "string"
+                },
+                "steps": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.StudyPlanStep"
+                    }
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.StudyPlanStep": {
+            "type": "object",
+            "properties": {
+                "grammarUnitId": {
+                    "type": "integer"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.TextExplainRequest": {
+            "type": "object",
+            "properties": {
+                "contextText": {
+                    "type": "string"
+                },
+                "entryWord": {
+                    "type": "string"
+                },
+                "selectedText": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.TextExplainResponse": {
+            "type": "object",
+            "properties": {
+                "answer": {
+                    "type": "string"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.TranscriptExplainRequest": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.TranscriptExplainResponse": {
+            "type": "object",
+            "properties": {
+                "answer": {
+                    "type": "string"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.WordExplainRequest": {
+            "type": "object",
+            "properties": {
+                "meanings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.WordMeaning"
+                    }
+                },
+                "phonetic": {
+                    "type": "string"
+                },
+                "word": {
+                    "type": "string"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.WordExplainResponse": {
+            "type": "object",
+            "properties": {
+                "answer": {
+                    "type": "string"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.WordMeaning": {
+            "type": "object",
+            "properties": {
+                "definitions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "examples": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "partOfSpeech": {
+                    "type": "string"
+                },
+                "synonyms": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "httpx.HTTPError": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                }
+            }
+        }
+    },
+    "securityDefinitions": {
+        "BearerAuth": {
+            "description": "Paste JWT token only. Swagger UI will add \"Bearer\" automatically.",
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header"
+        }
+    }
+}

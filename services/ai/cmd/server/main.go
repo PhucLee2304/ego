@@ -22,7 +22,21 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+
+	_ "ego/services/ai/docs"
+
+	httpSwagger "github.com/swaggo/http-swagger"
 )
+
+// @title AI Service API
+// @version 1.0
+// @description AI Tutor chat and learning explanation APIs.
+// @host localhost
+// @BasePath /ai/api/v1
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Paste JWT token only. Swagger UI will add "Bearer" automatically.
 
 func main() {
 	logger.Setup(logger.LoggerConfig{Level: "debug", Pretty: true})
@@ -64,6 +78,18 @@ func main() {
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte(`{"status":"OK"}`))
 	})
+	mux.Handle("/docs/", httpSwagger.Handler(
+		httpSwagger.PersistAuthorization(true),
+		httpSwagger.UIConfig(map[string]string{
+			"requestInterceptor": `(req) => {
+				const auth = req.headers.Authorization;
+				if (auth && !auth.toLowerCase().startsWith("bearer ")) {
+					req.headers.Authorization = "Bearer " + auth;
+				}
+				return req;
+			}`,
+		}),
+	))
 
 	api := http.NewServeMux()
 	mux.Handle("/api/v1/", http.StripPrefix("/api/v1", api))

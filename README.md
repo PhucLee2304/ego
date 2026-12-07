@@ -64,6 +64,8 @@ Toàn bộ hệ thống được đóng gói và chạy thông qua Docker Compos
 docker-compose up -d --build
 ```
 
+AI Tutor cần biến `AI_DB_PASSWORD` trong file `.env` ở thư mục gốc để khởi tạo database riêng. Các biến `AI_DB_USER`, `AI_DB_NAME` và `AI_DB_PORT` có giá trị mặc định trong Docker Compose.
+
 **Bước 3:** Kiểm tra trạng thái các container:
 ```bash
 docker-compose ps

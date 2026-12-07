@@ -40,6 +40,10 @@ api/gen/
 **/credentials/*
 **/docs/
 **/docs/*
+!services/ai/docs/
+!services/ai/docs/docs.go
+!services/ai/docs/swagger.json
+!services/ai/docs/swagger.yaml
 services/learning/seed
 services/learning/seed/**
 services/knowledge/seed
