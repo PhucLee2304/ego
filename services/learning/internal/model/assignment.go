@@ -11,6 +11,7 @@ type Assignment struct {
 	Title       string    `gorm:"type:text;not null"`
 	Description *string   `gorm:"type:text"`
 	ExamID      uint      `gorm:"not null;index;uniqueIndex:idx_assignments_classroom_exam"`
+	Exam        Exam      `gorm:"foreignKey:ExamID;references:ID" json:"-"`
 	Duration    int       `gorm:"not null;default:60"`
 	OpensAt     time.Time `gorm:"not null;index"`
 	DueAt       time.Time `gorm:"not null;index"`

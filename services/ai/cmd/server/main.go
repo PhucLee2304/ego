@@ -15,29 +15,25 @@ import (
 	platformRpc "ego/platform/rpc"
 	aiConfig "ego/services/ai/config"
 	"ego/services/ai/database"
+	_ "ego/services/ai/docs"
 	"ego/services/ai/internal/handler"
 	"ego/services/ai/internal/llm"
 	"ego/services/ai/internal/repository"
 	"ego/services/ai/internal/service"
 
+	httpSwagger "github.com/swaggo/http-swagger"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-
-	_ "ego/services/ai/docs"
-
-	httpSwagger "github.com/swaggo/http-swagger"
 )
 
-// @title AI Service API
-// @version 1.0
-// @description AI Tutor chat and learning explanation APIs.
-// @host localhost
-// @BasePath /ai/api/v1
+// @title           AI Service API
+// @version         1.0
+// @description     This is the API for the AI Service (AI Tutor, explanations, learning insights).
+// @BasePath        /ai/api/v1
 // @securityDefinitions.apikey BearerAuth
 // @in header
 // @name Authorization
 // @description Paste JWT token only. Swagger UI will add "Bearer" automatically.
-
 func main() {
 	logger.Setup(logger.LoggerConfig{Level: "debug", Pretty: true})
 

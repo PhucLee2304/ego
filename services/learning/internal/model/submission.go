@@ -12,6 +12,7 @@ type AssignmentSubmission struct {
 	Assignment   Assignment `gorm:"foreignKey:AssignmentID;references:ID"`
 	StudentID    string     `gorm:"type:text;not null;index;uniqueIndex:idx_assignment_submissions_assignment_student"`
 	AttemptID    uint       `gorm:"not null;uniqueIndex"`
+	Attempt      Attempt    `gorm:"foreignKey:AttemptID;references:ID" json:"-"`
 
 	Score *float64 `gorm:"type:numeric(5,2)"`
 }
