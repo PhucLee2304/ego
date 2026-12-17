@@ -178,6 +178,35 @@ definitions:
         type: array
       score:
         type: number
+      totalQuestions:
+        description: TotalQuestions counts scored questions represented by Parts.
+        type: integer
+    type: object
+  ego_services_ai_internal_dto.StudyPlanDNAUnitEvidence:
+    properties:
+      attempts:
+        type: integer
+      distinctQuestions:
+        type: integer
+      repeated:
+        type: boolean
+      unitId:
+        type: integer
+    type: object
+  ego_services_ai_internal_dto.StudyPlanErrorDNA:
+    properties:
+      attemptId:
+        type: integer
+      grammar:
+        items:
+          $ref: '#/definitions/ego_services_ai_internal_dto.ErrorDNAGrammarRecommendation'
+        type: array
+      nextSteps:
+        items:
+          type: string
+        type: array
+      summary:
+        type: string
     type: object
   ego_services_ai_internal_dto.StudyPlanRecurringError:
     properties:
@@ -196,6 +225,16 @@ definitions:
         items:
           $ref: '#/definitions/ego_services_ai_internal_dto.StudyPlanAttempt'
         type: array
+      dnaUnitEvidence:
+        description: DNAUnitEvidence is computed by the server from ErrorDNA; clients
+          must omit it.
+        items:
+          $ref: '#/definitions/ego_services_ai_internal_dto.StudyPlanDNAUnitEvidence'
+        type: array
+      errorDna:
+        items:
+          $ref: '#/definitions/ego_services_ai_internal_dto.StudyPlanErrorDNA'
+        type: array
       examType:
         type: string
       grammarUnits:
@@ -210,7 +249,7 @@ definitions:
         type: boolean
       samples:
         items:
-          $ref: '#/definitions/ego_services_ai_internal_dto.ErrorDNAMistake'
+          $ref: '#/definitions/ego_services_ai_internal_dto.StudyPlanSample'
         type: array
       trend:
         type: string
@@ -223,6 +262,23 @@ definitions:
         items:
           $ref: '#/definitions/ego_services_ai_internal_dto.StudyPlanStep'
         type: array
+    type: object
+  ego_services_ai_internal_dto.StudyPlanSample:
+    properties:
+      attemptId:
+        type: integer
+      correct:
+        type: string
+      explanation:
+        type: string
+      part:
+        type: string
+      question:
+        type: string
+      questionId:
+        type: integer
+      selected:
+        type: string
     type: object
   ego_services_ai_internal_dto.StudyPlanStep:
     properties:
@@ -297,10 +353,10 @@ definitions:
       error:
         type: string
     type: object
-host: localhost
 info:
   contact: {}
-  description: AI Tutor chat and learning explanation APIs.
+  description: This is the API for the AI Service (AI Tutor, explanations, learning
+    insights).
   title: AI Service API
   version: "1.0"
 paths:

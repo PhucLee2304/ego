@@ -859,6 +859,50 @@ const docTemplate = `{
                 },
                 "score": {
                     "type": "number"
+                },
+                "totalQuestions": {
+                    "description": "TotalQuestions counts scored questions represented by Parts.",
+                    "type": "integer"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.StudyPlanDNAUnitEvidence": {
+            "type": "object",
+            "properties": {
+                "attempts": {
+                    "type": "integer"
+                },
+                "distinctQuestions": {
+                    "type": "integer"
+                },
+                "repeated": {
+                    "type": "boolean"
+                },
+                "unitId": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.StudyPlanErrorDNA": {
+            "type": "object",
+            "properties": {
+                "attemptId": {
+                    "type": "integer"
+                },
+                "grammar": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.ErrorDNAGrammarRecommendation"
+                    }
+                },
+                "nextSteps": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "summary": {
+                    "type": "string"
                 }
             }
         },
@@ -888,6 +932,19 @@ const docTemplate = `{
                         "$ref": "#/definitions/ego_services_ai_internal_dto.StudyPlanAttempt"
                     }
                 },
+                "dnaUnitEvidence": {
+                    "description": "DNAUnitEvidence is computed by the server from ErrorDNA; clients must omit it.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.StudyPlanDNAUnitEvidence"
+                    }
+                },
+                "errorDna": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.StudyPlanErrorDNA"
+                    }
+                },
                 "examType": {
                     "type": "string"
                 },
@@ -909,7 +966,7 @@ const docTemplate = `{
                 "samples": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/ego_services_ai_internal_dto.ErrorDNAMistake"
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.StudyPlanSample"
                     }
                 },
                 "trend": {
@@ -928,6 +985,32 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/ego_services_ai_internal_dto.StudyPlanStep"
                     }
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.StudyPlanSample": {
+            "type": "object",
+            "properties": {
+                "attemptId": {
+                    "type": "integer"
+                },
+                "correct": {
+                    "type": "string"
+                },
+                "explanation": {
+                    "type": "string"
+                },
+                "part": {
+                    "type": "string"
+                },
+                "question": {
+                    "type": "string"
+                },
+                "questionId": {
+                    "type": "integer"
+                },
+                "selected": {
+                    "type": "string"
                 }
             }
         },
@@ -1059,11 +1142,11 @@ const docTemplate = `{
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
 	Version:          "1.0",
-	Host:             "localhost",
+	Host:             "",
 	BasePath:         "/ai/api/v1",
 	Schemes:          []string{},
 	Title:            "AI Service API",
-	Description:      "AI Tutor chat and learning explanation APIs.",
+	Description:      "This is the API for the AI Service (AI Tutor, explanations, learning insights).",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

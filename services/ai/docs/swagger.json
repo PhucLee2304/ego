@@ -1,12 +1,11 @@
 {
     "swagger": "2.0",
     "info": {
-        "description": "AI Tutor chat and learning explanation APIs.",
+        "description": "This is the API for the AI Service (AI Tutor, explanations, learning insights).",
         "title": "AI Service API",
         "contact": {},
         "version": "1.0"
     },
-    "host": "localhost",
     "basePath": "/ai/api/v1",
     "paths": {
         "/chat": {
@@ -853,6 +852,50 @@
                 },
                 "score": {
                     "type": "number"
+                },
+                "totalQuestions": {
+                    "description": "TotalQuestions counts scored questions represented by Parts.",
+                    "type": "integer"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.StudyPlanDNAUnitEvidence": {
+            "type": "object",
+            "properties": {
+                "attempts": {
+                    "type": "integer"
+                },
+                "distinctQuestions": {
+                    "type": "integer"
+                },
+                "repeated": {
+                    "type": "boolean"
+                },
+                "unitId": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.StudyPlanErrorDNA": {
+            "type": "object",
+            "properties": {
+                "attemptId": {
+                    "type": "integer"
+                },
+                "grammar": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.ErrorDNAGrammarRecommendation"
+                    }
+                },
+                "nextSteps": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "summary": {
+                    "type": "string"
                 }
             }
         },
@@ -882,6 +925,19 @@
                         "$ref": "#/definitions/ego_services_ai_internal_dto.StudyPlanAttempt"
                     }
                 },
+                "dnaUnitEvidence": {
+                    "description": "DNAUnitEvidence is computed by the server from ErrorDNA; clients must omit it.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.StudyPlanDNAUnitEvidence"
+                    }
+                },
+                "errorDna": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.StudyPlanErrorDNA"
+                    }
+                },
                 "examType": {
                     "type": "string"
                 },
@@ -903,7 +959,7 @@
                 "samples": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/ego_services_ai_internal_dto.ErrorDNAMistake"
+                        "$ref": "#/definitions/ego_services_ai_internal_dto.StudyPlanSample"
                     }
                 },
                 "trend": {
@@ -922,6 +978,32 @@
                     "items": {
                         "$ref": "#/definitions/ego_services_ai_internal_dto.StudyPlanStep"
                     }
+                }
+            }
+        },
+        "ego_services_ai_internal_dto.StudyPlanSample": {
+            "type": "object",
+            "properties": {
+                "attemptId": {
+                    "type": "integer"
+                },
+                "correct": {
+                    "type": "string"
+                },
+                "explanation": {
+                    "type": "string"
+                },
+                "part": {
+                    "type": "string"
+                },
+                "question": {
+                    "type": "string"
+                },
+                "questionId": {
+                    "type": "integer"
+                },
+                "selected": {
+                    "type": "string"
                 }
             }
         },
