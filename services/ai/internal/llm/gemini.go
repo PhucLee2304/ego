@@ -12,7 +12,14 @@ import (
 	"ego/platform/logger"
 )
 
-const geminiBaseURL = "https://generativelanguage.googleapis.com/v1beta/models"
+const (
+	geminiBaseURL             = "https://generativelanguage.googleapis.com/v1beta/models"
+	defaultSystemOutputTokens = 1536
+	defaultSystemTimeout      = 18 * time.Second
+	tutorOutputTokens         = 2048
+	tutorTimeout              = 20 * time.Second
+	geminiHTTPTimeout         = 35 * time.Second
+)
 
 type usageLoggingKey struct{}
 type systemCallLimitsKey struct{}
@@ -34,7 +41,7 @@ func systemLimits(ctx context.Context) systemCallLimits {
 	if limits, ok := ctx.Value(systemCallLimitsKey{}).(systemCallLimits); ok {
 		return limits
 	}
-	return systemCallLimits{maxOutputTokens: 1024, timeout: 12 * time.Second}
+	return systemCallLimits{maxOutputTokens: defaultSystemOutputTokens, timeout: defaultSystemTimeout}
 }
 
 // WithUsageLogging records token usage for calls that explicitly request it.
@@ -67,7 +74,7 @@ func NewClient(apiKey, model string) *Client {
 		apiKey: apiKey,
 		model:  model,
 		httpClient: &http.Client{
-			Timeout: 25 * time.Second,
+			Timeout: geminiHTTPTimeout,
 		},
 	}
 }
@@ -240,7 +247,7 @@ func (c *Client) ChatWithHistory(ctx context.Context, messages []Message) (strin
 
 	var lastErr error
 	for _, model := range modelsToTry {
-		subCtx, cancel := context.WithTimeout(ctx, 12*time.Second)
+		subCtx, cancel := context.WithTimeout(ctx, tutorTimeout)
 		text, err := c.generateWithModel(subCtx, model, messages)
 		cancel()
 		if err == nil {
@@ -268,7 +275,7 @@ func (c *Client) generateWithModel(ctx context.Context, model string, messages [
 		Contents: contents,
 		GenerationConfig: generationConfig{
 			Temperature:     0.7,
-			MaxOutputTokens: 1024,
+			MaxOutputTokens: tutorOutputTokens,
 		},
 	}
 

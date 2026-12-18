@@ -40,6 +40,9 @@ func TestChatWithHistorySendsAlternatingTurns(t *testing.T) {
 	if request.SystemInstruction == nil || len(request.SystemInstruction.Parts) == 0 {
 		t.Fatal("AI Tutor system prompt missing")
 	}
+	if request.GenerationConfig.MaxOutputTokens != tutorOutputTokens {
+		t.Fatalf("AI Tutor output budget = %d, want %d", request.GenerationConfig.MaxOutputTokens, tutorOutputTokens)
+	}
 }
 
 func TestSystemCallLimitsArePerRequest(t *testing.T) {
@@ -60,11 +63,11 @@ func TestSystemCallLimitsArePerRequest(t *testing.T) {
 	if _, err := client.ChatWithSystem(context.Background(), "system", "first"); err != nil {
 		t.Fatal(err)
 	}
-	ctx := WithSystemCallLimits(context.Background(), 3072, 20*time.Second)
+	ctx := WithSystemCallLimits(context.Background(), 4096, 30*time.Second)
 	if _, err := client.ChatWithSystem(ctx, "system", "second"); err != nil {
 		t.Fatal(err)
 	}
-	if len(budgets) != 2 || budgets[0] != 1024 || budgets[1] != 3072 {
+	if len(budgets) != 2 || budgets[0] != defaultSystemOutputTokens || budgets[1] != 4096 {
 		t.Fatalf("unexpected output budgets: %v", budgets)
 	}
 }

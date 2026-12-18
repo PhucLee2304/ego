@@ -31,6 +31,7 @@ func (s *service) CreateStudyPlan(ctx context.Context, req dto.StudyPlanRequest)
 	req.DNAUnitEvidence = studyPlanDNAUnitEvidence(req.ErrorDNA)
 	input, _ := json.Marshal(req)
 	started := time.Now()
+	ctx = llm.WithSystemCallLimits(ctx, 3072, 30*time.Second)
 	answer, err := s.llmClient.ChatWithSystem(llm.WithUsageLogging(ctx), studyPlanSystemPrompt, string(input))
 	logger.Log.Info().Int("attempts", len(req.Attempts)).Int("samples", len(req.Samples)).Int("inputBytes", len(input)).Dur("duration", time.Since(started)).Msg("[AI] Study plan generation")
 	if err != nil {

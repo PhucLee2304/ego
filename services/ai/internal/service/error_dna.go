@@ -44,7 +44,7 @@ func (s *service) AnalyzeErrorDNA(ctx context.Context, req dto.ErrorDNARequest) 
 		dto.ErrorDNARequest
 		Overall errorDNAOverall `json:"overall"`
 	}{req, overall})
-	ctx = llm.WithSystemCallLimits(ctx, 3072, 20*time.Second)
+	ctx = llm.WithSystemCallLimits(ctx, 4096, 30*time.Second)
 	answer, err := s.llmClient.ChatWithSystem(llm.WithUsageLogging(ctx), errorDNASystemPrompt, string(input))
 	if err != nil {
 		return nil, httpx.NewError(http.StatusBadGateway, "[AI] Failed to analyze errors", err)
