@@ -1,6 +1,8 @@
 # AI Tutor chat history
 
-The AI service stores conversations in its own PostgreSQL database. Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` when running it directly. Docker Compose maps `AI_DB_USER`, `AI_DB_PASSWORD`, `AI_DB_NAME`, and `AI_DB_PORT` from the root `.env`; `AI_DB_PASSWORD` is required. The database schema is created by GORM on service startup.
+The AI service stores conversations in its own PostgreSQL database. Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` when running it directly. Docker Compose maps `AI_DB_USER`, `AI_DB_PASSWORD`, `AI_DB_NAME`, and `AI_DB_PORT` from the root `.env`; `AI_DB_PASSWORD` is required. Add it to the root `.env` before using either the regular or development Compose file. The database schema is created by GORM on service startup.
+
+The AI Swagger document is available at `/ai/docs/index.html` and through the central Swagger UI. Regenerate its checked-in files with `make swag` after changing AI endpoints.
 
 All endpoints require the existing Bearer token and use the authenticated user ID.
 

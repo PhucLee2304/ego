@@ -8,9 +8,46 @@ import (
 	"io"
 	"net/http"
 	"time"
+
+	"ego/platform/logger"
 )
 
-const geminiBaseURL = "https://generativelanguage.googleapis.com/v1beta/models"
+const (
+	geminiBaseURL             = "https://generativelanguage.googleapis.com/v1beta/models"
+	defaultSystemOutputTokens = 1536
+	defaultSystemTimeout      = 18 * time.Second
+	tutorOutputTokens         = 2048
+	tutorTimeout              = 20 * time.Second
+	geminiHTTPTimeout         = 35 * time.Second
+)
+
+type usageLoggingKey struct{}
+type systemCallLimitsKey struct{}
+
+type systemCallLimits struct {
+	maxOutputTokens int
+	timeout         time.Duration
+}
+
+// WithSystemCallLimits overrides the response budget for one ChatWithSystem call.
+func WithSystemCallLimits(ctx context.Context, maxOutputTokens int, timeout time.Duration) context.Context {
+	if maxOutputTokens <= 0 || timeout <= 0 {
+		return ctx
+	}
+	return context.WithValue(ctx, systemCallLimitsKey{}, systemCallLimits{maxOutputTokens, timeout})
+}
+
+func systemLimits(ctx context.Context) systemCallLimits {
+	if limits, ok := ctx.Value(systemCallLimitsKey{}).(systemCallLimits); ok {
+		return limits
+	}
+	return systemCallLimits{maxOutputTokens: defaultSystemOutputTokens, timeout: defaultSystemTimeout}
+}
+
+// WithUsageLogging records token usage for calls that explicitly request it.
+func WithUsageLogging(ctx context.Context) context.Context {
+	return context.WithValue(ctx, usageLoggingKey{}, true)
+}
 
 // systemPrompt is the persona for the AI Tutor chat.
 const systemPrompt = `You are a friendly and professional English tutor who helps learners with vocabulary, grammar, and TOEIC preparation.
@@ -37,7 +74,7 @@ func NewClient(apiKey, model string) *Client {
 		apiKey: apiKey,
 		model:  model,
 		httpClient: &http.Client{
-			Timeout: 15 * time.Second,
+			Timeout: geminiHTTPTimeout,
 		},
 	}
 }
@@ -84,10 +121,15 @@ type geminiResponse struct {
 		Message string `json:"message"`
 		Code    int    `json:"code"`
 	} `json:"error"`
+	UsageMetadata struct {
+		PromptTokenCount     int `json:"promptTokenCount"`
+		CandidatesTokenCount int `json:"candidatesTokenCount"`
+	} `json:"usageMetadata"`
 }
 
 // ChatWithSystem gửi yêu cầu tới Gemini với system prompt tùy chỉnh.
 func (c *Client) ChatWithSystem(ctx context.Context, customSystemPrompt, userMessage string) (string, error) {
+	limits := systemLimits(ctx)
 	candidates := []string{
 		"gemini-flash-lite-latest",
 		"gemini-3.5-flash-lite",
@@ -104,7 +146,7 @@ func (c *Client) ChatWithSystem(ctx context.Context, customSystemPrompt, userMes
 
 	var lastErr error
 	for _, model := range modelsToTry {
-		subCtx, cancel := context.WithTimeout(ctx, 12*time.Second)
+		subCtx, cancel := context.WithTimeout(ctx, limits.timeout)
 		text, err := c.generateWithSystemAndModel(subCtx, model, customSystemPrompt, userMessage)
 		cancel()
 		if err == nil {
@@ -133,7 +175,7 @@ func (c *Client) generateWithSystemAndModel(ctx context.Context, model, sysPromp
 		},
 		GenerationConfig: generationConfig{
 			Temperature:     0.7,
-			MaxOutputTokens: 1024,
+			MaxOutputTokens: systemLimits(ctx).maxOutputTokens,
 		},
 	}
 
@@ -149,6 +191,7 @@ func (c *Client) generateWithSystemAndModel(ctx context.Context, model, sysPromp
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 
+	started := time.Now()
 	resp, err := c.httpClient.Do(httpReq)
 	if err != nil {
 		return "", fmt.Errorf("failed to call Gemini API: %w", err)
@@ -171,6 +214,13 @@ func (c *Client) generateWithSystemAndModel(ctx context.Context, model, sysPromp
 
 	if len(geminiResp.Candidates) == 0 || len(geminiResp.Candidates[0].Content.Parts) == 0 {
 		return "", fmt.Errorf("empty response from Gemini")
+	}
+	if ctx.Value(usageLoggingKey{}) == true {
+		logger.Log.Info().Str("model", model).
+			Int("promptTokens", geminiResp.UsageMetadata.PromptTokenCount).
+			Int("outputTokens", geminiResp.UsageMetadata.CandidatesTokenCount).
+			Dur("duration", time.Since(started)).
+			Msg("[AI] Gemini system prompt generation")
 	}
 
 	return geminiResp.Candidates[0].Content.Parts[0].Text, nil
@@ -197,7 +247,7 @@ func (c *Client) ChatWithHistory(ctx context.Context, messages []Message) (strin
 
 	var lastErr error
 	for _, model := range modelsToTry {
-		subCtx, cancel := context.WithTimeout(ctx, 12*time.Second)
+		subCtx, cancel := context.WithTimeout(ctx, tutorTimeout)
 		text, err := c.generateWithModel(subCtx, model, messages)
 		cancel()
 		if err == nil {
@@ -225,7 +275,7 @@ func (c *Client) generateWithModel(ctx context.Context, model string, messages [
 		Contents: contents,
 		GenerationConfig: generationConfig{
 			Temperature:     0.7,
-			MaxOutputTokens: 1024,
+			MaxOutputTokens: tutorOutputTokens,
 		},
 	}
 

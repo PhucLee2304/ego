@@ -392,6 +392,12 @@ services:
     container_name: ego-ai
     env_file:
       - ./services/ai/.env
+    environment:
+      DB_HOST: ai-db
+      DB_PORT: "5432"
+      DB_USER: ${AI_DB_USER:-postgres}
+      DB_PASSWORD: ${AI_DB_PASSWORD:?set AI_DB_PASSWORD in .env}
+      DB_NAME: ${AI_DB_NAME:-aidb}
     depends_on:
       ai-db:
         condition: service_healthy
@@ -403,11 +409,11 @@ services:
     container_name: ego-ai-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${AI_DB_USER}
-      POSTGRES_PASSWORD: ${AI_DB_PASSWORD}
-      POSTGRES_DB: ${AI_DB_NAME}
+      POSTGRES_USER: ${AI_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${AI_DB_PASSWORD:?set AI_DB_PASSWORD in .env}
+      POSTGRES_DB: ${AI_DB_NAME:-aidb}
     ports:
-      - "${AI_DB_PORT}:5432"
+      - "${AI_DB_PORT:-5441}:5432"
     volumes:
       - ./data/ai-db:/var/lib/postgresql/data
     networks:

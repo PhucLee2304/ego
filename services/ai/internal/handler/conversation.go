@@ -5,7 +5,7 @@ import (
 
 	"ego/platform/httpx"
 	"ego/platform/jwt"
-	_ "ego/services/ai/internal/dto"
+	"ego/services/ai/internal/dto"
 )
 
 // ListConversations godoc
@@ -26,6 +26,7 @@ func (h *handler) ListConversations(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	var resp *dto.ConversationsResponse
 	resp, httpErr := h.service.ListConversations(r.Context(), userID, int(query.Page), int(query.PageSize))
 	if httpErr != nil {
 		httpx.Error(w, httpErr)
@@ -59,6 +60,7 @@ func (h *handler) GetConversation(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	var resp *dto.ConversationResponse
 	resp, httpErr := h.service.GetConversation(r.Context(), userID, id, int(query.Page), int(query.PageSize))
 	if httpErr != nil {
 		httpx.Error(w, httpErr)

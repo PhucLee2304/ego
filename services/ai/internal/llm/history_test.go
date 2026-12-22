@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -38,5 +39,35 @@ func TestChatWithHistorySendsAlternatingTurns(t *testing.T) {
 	}
 	if request.SystemInstruction == nil || len(request.SystemInstruction.Parts) == 0 {
 		t.Fatal("AI Tutor system prompt missing")
+	}
+	if request.GenerationConfig.MaxOutputTokens != tutorOutputTokens {
+		t.Fatalf("AI Tutor output budget = %d, want %d", request.GenerationConfig.MaxOutputTokens, tutorOutputTokens)
+	}
+}
+
+func TestSystemCallLimitsArePerRequest(t *testing.T) {
+	client := NewClient("test-key", "test-model")
+	var budgets []int
+	client.httpClient.Transport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		var payload geminiRequest
+		if err := json.NewDecoder(req.Body).Decode(&payload); err != nil {
+			t.Fatalf("decode request: %v", err)
+		}
+		budgets = append(budgets, payload.GenerationConfig.MaxOutputTokens)
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Body:       io.NopCloser(strings.NewReader(`{"candidates":[{"content":{"parts":[{"text":"answer"}]}}]}`)),
+			Header:     make(http.Header),
+		}, nil
+	})
+	if _, err := client.ChatWithSystem(context.Background(), "system", "first"); err != nil {
+		t.Fatal(err)
+	}
+	ctx := WithSystemCallLimits(context.Background(), 4096, 30*time.Second)
+	if _, err := client.ChatWithSystem(ctx, "system", "second"); err != nil {
+		t.Fatal(err)
+	}
+	if len(budgets) != 2 || budgets[0] != defaultSystemOutputTokens || budgets[1] != 4096 {
+		t.Fatalf("unexpected output budgets: %v", budgets)
 	}
 }
