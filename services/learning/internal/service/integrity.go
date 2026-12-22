@@ -149,7 +149,13 @@ var clientIntegrityEventTypes = map[model.IntegrityEventType]bool{
 
 // RecordIntegrityEvent phục vụ WS ATTEMPT_INTEGRITY_EVENT: ghi sự kiện giám sát client gửi,
 // phân loại mức độ, tăng số vi phạm và đình chỉ khi vượt ngưỡng.
+//   - Mọi việc chạy trong một transaction đã khoá lượt làm, nên hai sự kiện đến cùng lúc
+//     không làm đếm sai số vi phạm.
+//   - eventId trùng thì trả lại ACK cũ (duplicate): client gửi lại bao nhiêu lần cũng không
+//     đếm thêm.
+//   - Push WebSocket cho giáo viên và học sinh chỉ gửi sau khi commit.
 func (s *service) RecordIntegrityEvent(ctx context.Context, userID, connectionID string, payload socket.AttemptIntegrityEventPayload) (*dto.IntegrityEventAckResponse, error) {
+	// Kiểm tra đầu vào: chỉ nhận loại sự kiện client được phép gửi; AWAY_END phải trỏ về AWAY_START.
 	eventType := model.IntegrityEventType(strings.ToUpper(strings.TrimSpace(payload.Type)))
 	eventID := strings.TrimSpace(payload.EventID)
 	if !clientIntegrityEventTypes[eventType] {
@@ -162,24 +168,30 @@ func (s *service) RecordIntegrityEvent(ctx context.Context, userID, connectionID
 	var response *dto.IntegrityEventAckResponse
 	var events []pendingEvent
 	err := s.repo.Transaction(ctx, func(repo repository.Repository) error {
+		// Khoá dòng lượt làm (FOR UPDATE) và kiểm đúng chủ bài.
 		attempt, err := lockOwnAttempt(ctx, repo, payload.AttemptID, userID)
 		if err != nil {
 			return err
 		}
+		// Bài không giám sát (hoặc không thuộc lớp): ACK nhưng bỏ qua, không ghi.
 		if !attempt.Proctored || attempt.ContextID == nil {
 			response = &dto.IntegrityEventAckResponse{EventID: eventID, Ignored: true, State: dto.ToIntegrityState(attempt)}
 			return nil
 		}
+		// eventId đã ghi rồi (client gửi lại khi mất mạng): trả ACK cũ, đánh dấu duplicate.
 		if existing, err := repo.GetIntegrityEvent(ctx, attempt.ID, eventID); err == nil {
 			response = integrityAck(existing, attempt, true)
 			return nil
 		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		}
+		// Lượt làm đã nộp, bị đình chỉ hoặc hết giờ thì không nhận sự kiện mới.
 		if attempt.Status != model.AttemptStatusInProgress {
 			return platformsocket.NewHandlerError(socket.ErrorCodeAttemptNotActive, ErrAttemptNotActive.Message)
 		}
 
+		// Dựng bản ghi, mặc định mức LOG. Stale = gửi từ kết nối không còn giữ phiên
+		// (hoặc sai epoch): vẫn lưu để giáo viên xem, nhưng không tính vi phạm.
 		now := s.clock()
 		event := &model.AttemptIntegrityEvent{
 			AttemptID:        attempt.ID,
@@ -196,6 +208,8 @@ func (s *service) RecordIntegrityEvent(ctx context.Context, userID, connectionID
 			ClientAt:         payload.At,
 			ReceivedAt:       now,
 		}
+		// Phân loại: AWAY_START có thể thành WARNING/VIOLATION; AWAY_END ghi thời gian rời
+		// vào AWAY_START tương ứng.
 		switch eventType {
 		case model.IntegrityEventAwayStart:
 			event.Level = classifyAwayStart(event, attempt)
@@ -204,6 +218,7 @@ func (s *service) RecordIntegrityEvent(ctx context.Context, userID, connectionID
 				return err
 			}
 		}
+		// Lưu sự kiện; nếu là VIOLATION thì tăng số vi phạm và đình chỉ khi vượt ngưỡng.
 		if attempt, err = s.storeIntegrityEvent(ctx, repo, attempt, event, &events); err != nil {
 			return err
 		}
@@ -213,6 +228,7 @@ func (s *service) RecordIntegrityEvent(ctx context.Context, userID, connectionID
 	if err != nil {
 		return nil, err
 	}
+	// Đã commit: mới push cho giáo viên (bảng điểm) và học sinh (cảnh báo vi phạm).
 	s.publishPendingEvents(events)
 	return response, nil
 }

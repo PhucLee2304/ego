@@ -45,26 +45,39 @@ type claimDecision struct {
 // decideSessionClaim quyết định kết quả claim (xem claimResult). liveOwner là connectionID chủ phiên đang sống
 // ("" nếu không có), connectionID là kết nối đang claim.
 func decideSessionClaim(attempt *model.Attempt, liveOwner, connectionID, token string, takeover bool, now time.Time, cfg integrityConfig) claimDecision {
+	// FIRST: chưa ai từng nhận phiên (lần đầu vào bài) → nhận, tạo phiên mới (epoch + 1).
 	if attempt.SessionTokenHash == nil || *attempt.SessionTokenHash == "" {
 		return claimDecision{Result: claimFirst, Accepted: true, Epoch: attempt.SessionEpoch + 1}
 	}
 	if sessionTokenMatches(*attempt.SessionTokenHash, token) {
 		if liveOwner == "" || liveOwner == connectionID {
+			// RESUME: đúng token cũ và không kết nối nào khác đang giữ (F5, mạng chập) → nhận lại
+			// cùng phiên, giữ nguyên epoch.
 			return claimDecision{Result: claimResume, Accepted: true, Epoch: attempt.SessionEpoch}
 		}
+		// SESSION_IN_USE: đúng token nhưng một kết nối khác vẫn đang giữ (mở thêm tab) → từ chối,
+		// ghi SESSION_CONFLICT cho giáo viên.
 		return claimDecision{Result: claimRejectInUse, Conflict: true}
 	}
 	if liveOwner != "" {
+		// SESSION_IN_USE: sai token và có kết nối khác đang giữ (tab hoặc máy khác) → từ chối,
+		// ghi SESSION_CONFLICT.
 		return claimDecision{Result: claimRejectInUse, Conflict: true}
 	}
 	if attempt.SessionLastSeenAt != nil {
 		if wait := attempt.SessionLastSeenAt.Add(cfg.TakeoverDelay).Sub(now); wait > 0 {
+			// SESSION_RECOVERING: phiên cũ mới ngắt chưa đủ TakeoverDelay (30 giây), có thể chính học
+			// sinh đó sắp nối lại → từ chối, báo client chờ RetryAfter rồi thử lại.
 			return claimDecision{Result: claimRejectRecovering, RetryAfter: wait}
 		}
 	}
 	if !takeover {
+		// SESSION_TAKEOVER_REQUIRED: phiên cũ đã ngắt quá 30 giây nhưng học sinh chưa xác nhận
+		// → từ chối, hỏi "Continue on this device?".
 		return claimDecision{Result: claimRejectTakeoverRequired}
 	}
+	// TAKEOVER: học sinh đã xác nhận (takeover = true) → nhận, tạo phiên mới (epoch + 1),
+	// phiên cũ bị thu hồi.
 	return claimDecision{Result: claimTakeover, Accepted: true, Epoch: attempt.SessionEpoch + 1}
 }
 
