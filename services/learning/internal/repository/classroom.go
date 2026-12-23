@@ -6,6 +6,8 @@ import (
 
 	"ego/services/learning/internal/dto"
 	"ego/services/learning/internal/model"
+
+	"gorm.io/gorm/clause"
 )
 
 func (r *repository) CreateClassroom(ctx context.Context, classroom *model.Classroom) error {
@@ -83,6 +85,18 @@ func (r *repository) GetClassroomByID(ctx context.Context, id uint) (*model.Clas
 	var classroom model.Classroom
 	if err := r.db.WithContext(ctx).
 		Preload("Members", "approved = ?", true).
+		First(&classroom, id).Error; err != nil {
+		return nil, err
+	}
+	return &classroom, nil
+}
+
+// GetClassroomByIDForUpdate khóa dòng lớp (FOR UPDATE, dùng trong Transaction): các lượt duyệt
+// thành viên của cùng một lớp phải chờ nhau, nên đếm sĩ số sau khi khóa là chính xác.
+func (r *repository) GetClassroomByIDForUpdate(ctx context.Context, id uint) (*model.Classroom, error) {
+	var classroom model.Classroom
+	if err := r.db.WithContext(ctx).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
 		First(&classroom, id).Error; err != nil {
 		return nil, err
 	}

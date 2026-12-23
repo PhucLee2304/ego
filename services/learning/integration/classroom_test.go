@@ -5,10 +5,14 @@ package integration_test
 import (
 	"context"
 	"errors"
+	"fmt"
+	"sync"
 	"testing"
 
+	"ego/platform/httpx"
 	"ego/services/learning/config"
 	"ego/services/learning/internal/dto"
+	"ego/services/learning/internal/model"
 	"ego/services/learning/internal/repository"
 	"ego/services/learning/internal/service"
 )
@@ -101,5 +105,73 @@ func TestClassroomMembershipLifecycleAndFilters(t *testing.T) {
 	archivedClasses, _, err := svc.GetMyClassrooms(ctx, "teacher-1", archivedQuery)
 	if err != nil || len(archivedClasses) != 1 || archivedClasses[0].ID != created.ID {
 		t.Fatalf("filter archived classrooms: response=%#v err=%v", archivedClasses, err)
+	}
+}
+
+// Duyệt đồng thời nhiều yêu cầu hơn số chỗ còn lại: sĩ số không được vượt giới hạn, các yêu
+// cầu bị từ chối vì đủ chỗ vẫn chờ duyệt.
+func TestApproveMemberKeepsClassroomCapacity(t *testing.T) {
+	const capacity, requests = 5, 15
+	db := learningTestDB(t)
+	cfg := &config.AppConfig{MaxStudentsPerClass: capacity}
+	svc := service.New(repository.NewRepository(db), cfg, nil, testIdentityClient{}, nil, nil, nil, nil)
+	ctx := context.Background()
+
+	created, err := svc.CreateClassroom(ctx, "teacher-1", dto.CreateClassroomRequest{Name: "Capacity"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range requests {
+		if _, err := svc.RequestJoinClassroom(ctx, fmt.Sprintf("student-%d", i), dto.RequestJoinClassroomRequest{Code: created.Code}); err != nil {
+			t.Fatalf("request join %d: %v", i, err)
+		}
+	}
+
+	errs := make([]*httpx.HTTPError, requests)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range requests {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, errs[i] = svc.ApproveMember(ctx, "teacher-1", created.ID, fmt.Sprintf("student-%d", i))
+		}()
+	}
+	close(start)
+	wg.Wait()
+
+	approvedStudent, succeeded := "", 0
+	for i, err := range errs {
+		if err == nil {
+			succeeded++
+			approvedStudent = fmt.Sprintf("student-%d", i)
+		} else if !errors.Is(err, service.ErrClassroomCapacityFull) {
+			t.Fatalf("approve %d: %v", i, err)
+		}
+	}
+	if succeeded != capacity {
+		t.Fatalf("approved %d members, want %d", succeeded, capacity)
+	}
+	var approved, pending int64
+	db.Model(&model.Member{}).Where("classroom_id = ? AND approved = ?", created.ID, true).Count(&approved)
+	db.Model(&model.Member{}).Where("classroom_id = ? AND approved IS NULL", created.ID).Count(&pending)
+	if approved != capacity || pending != requests-capacity {
+		t.Fatalf("approved=%d pending=%d", approved, pending)
+	}
+
+	// Lớp đã đủ: duyệt lại thành viên cũ vẫn được; xóa một người thì có chỗ cho người kế tiếp.
+	if _, err := svc.ApproveMember(ctx, "teacher-1", created.ID, approvedStudent); err != nil {
+		t.Fatalf("approve existing member again: %v", err)
+	}
+	waiting, err := svc.GetJoinRequests(ctx, "teacher-1", created.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.RemoveMember(ctx, "teacher-1", created.ID, approvedStudent); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ApproveMember(ctx, "teacher-1", created.ID, waiting[0].User.ID); err != nil {
+		t.Fatalf("approve after a seat is freed: %v", err)
 	}
 }

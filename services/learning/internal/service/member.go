@@ -125,11 +125,12 @@ func (s *service) GetJoinRequests(ctx context.Context, teacherID string, classro
 }
 
 // ApproveMember cho giáo viên duyệt học sinh vào lớp và xếp thông báo cho học sinh trong cùng
-// transaction.
+// transaction. Khóa dòng lớp rồi đếm lại sĩ số, nên duyệt nhiều yêu cầu cùng lúc cũng không
+// vượt MaxStudentsPerClass; lớp đủ sĩ số thì từ chối và yêu cầu vẫn chờ duyệt.
 func (s *service) ApproveMember(ctx context.Context, teacherID string, classroomID uint, userID string) (*dto.ClassroomJoinRequestResponse, *httpx.HTTPError) {
 	var result *model.Member
 	if err := s.repo.Transaction(ctx, func(repo repository.Repository) error {
-		classroom, err := repo.GetClassroomByID(ctx, classroomID)
+		classroom, err := repo.GetClassroomByIDForUpdate(ctx, classroomID)
 		if err != nil {
 			return err
 		}
@@ -145,6 +146,16 @@ func (s *service) ApproveMember(ctx context.Context, teacherID string, classroom
 		member, err := repo.GetMember(ctx, classroomID, userID)
 		if err != nil {
 			return err
+		}
+		// Đã là thành viên thì đã được tính trong sĩ số, duyệt lại không chiếm thêm chỗ.
+		if member.Approved == nil || !*member.Approved {
+			count, err := repo.CountApprovedMembers(ctx, classroomID)
+			if err != nil {
+				return err
+			}
+			if count >= int64(s.cfg.MaxStudentsPerClass) {
+				return ErrClassroomCapacityFull
+			}
 		}
 		approved := true
 		now := time.Now()

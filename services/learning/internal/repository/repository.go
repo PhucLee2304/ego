@@ -77,6 +77,7 @@ type Repository interface {
 	GetClassrooms(ctx context.Context, query dto.ClassroomsQuery, teacherIDs []string) ([]*model.Classroom, int64, error)
 	GetClassroomsByUser(ctx context.Context, userID string, query dto.ClassroomsQuery, teacherIDs []string) ([]*model.Classroom, int64, error)
 	GetClassroomByID(ctx context.Context, id uint) (*model.Classroom, error)
+	GetClassroomByIDForUpdate(ctx context.Context, id uint) (*model.Classroom, error)
 	GetClassroomByCode(ctx context.Context, code string) (*model.Classroom, error)
 	UpdateClassroom(ctx context.Context, classroom *model.Classroom) error
 
