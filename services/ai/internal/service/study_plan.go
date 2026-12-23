@@ -103,7 +103,7 @@ func validStudyPlan(req dto.StudyPlanRequest) bool {
 	sampleCounts := make(map[uint]map[string]int)
 	seenSamples := make(map[uint]map[uint]bool)
 	for _, sample := range req.Samples {
-		if sample.QuestionID == 0 || sample.Part == "" || len(sample.Part) > 80 || len(sample.Question) > 500 || len(sample.Explanation) > 500 || len(sample.Selected) > 200 || len(sample.Correct) > 200 {
+		if sample.QuestionID == 0 || sample.Part == "" || len(sample.Part) > 80 || len(sample.Question) > 500 || len(sample.Selected) > 200 || len(sample.Correct) > 200 {
 			return false
 		}
 		if sample.AttemptID != 0 {
